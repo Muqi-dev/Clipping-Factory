@@ -1,0 +1,18 @@
+# Factory SIRF in creators ki videos process karegi jinke liye:
+#   approved: true   AUR   permission_proof bhara ho (DM/email/stream ka screenshot ya date).
+# type: youtube  -> channel ki nayi uploads (RSS se detect, yt-dlp se download try)
+# type: rss      -> podcast RSS feed jisme VIDEO enclosure ho (sab se pakka tareeqa)
+# Dropbox inbox alag se chalta hai (DROPBOX_* secrets ho to), us ke liye yahan entry nahi chahiye.
+creators:
+  - name: "Creator Example"
+    type: youtube
+    channel_id: "UCxxxxxxxxxxxxxxxxxxxxxx"   # youtube.com/@handle -> About -> Share -> Copy channel ID
+    approved: false
+    permission_proof: ""                      # e.g. "Live stream pe zubaani + DM screenshot 2026-12-12"
+    guest_ok: false                           # true sirf jab creator ne guests ki clips ki bhi ijazat di ho
+
+  # - name: "Podcast Example"
+  #   type: rss
+  #   feed_url: "https://example.com/feed.xml"
+  #   approved: false
+  #   permission_proof: ""

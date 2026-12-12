@@ -1,0 +1,21 @@
+dropbox_inbox: "/Clipping Inbox"   # Dropbox folder jahan creators videos dalte hain
+delete_after_processing: true      # Dropbox ki 2GB limit bachane ke liye
+min_file_age_minutes: 10           # adhoori upload skip karne ke liye
+whisper_model: "base"              # tiny / base / small (small zyada accurate, slow)
+whisper_language: null             # null = auto detect, ya "en", "ur", "hi"
+gemini_model: "gemini-2.5-flash"   # agar purana ho jaye to AI Studio se naya naam daalo
+days_per_video: 2                  # ek video par kitne din lagane hain (clips = max_clips_per_day x days_per_video)
+queue_order: "created"             # "created" = pehle upload pehle kaam, "name" = file name ke order me (01_, 02_...)
+use_drive: true                    # Google Drive folder (DRIVE_FOLDER_ID + GDRIVE_SA_JSON secrets)
+max_clips_per_day: 10
+min_clip_sec: 30
+max_clip_sec: 60
+out_w: 1080
+out_h: 1920
+zoom_level: 1.12
+
+max_age_days: 3                    # pehli run par purani videos ka dher process na ho
+min_source_minutes: 10             # isse chhoti videos / Shorts skip
+use_dropbox_inbox: true            # DROPBOX_* secrets na hon to khud skip ho jata hai
+youtube_upload: false              # true = clips apne channel par PRIVATE draft upload (setup SETUP.md me)
+youtube_uploads_per_day: 6         # API quota limit
