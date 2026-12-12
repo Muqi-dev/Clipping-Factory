@@ -1,1 +1,10 @@
-{"videos":{},"daily":{},"fails":{}}
+{
+ "videos": {},
+ "daily": {},
+ "fails": {
+  "drive:1Bwe7567teOFEomivv7GNeedwuXM1r_1H": 1,
+  "drive:1Mbx-_kU1kn3lHXASY9fBAAkSguvki-e5": 1,
+  "drive:1ATR5kU5yuzJGirQcSTtmCRKfLnApK6Sz": 1
+ },
+ "yt_daily": {}
+}
