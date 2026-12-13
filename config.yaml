@@ -3,7 +3,8 @@ delete_after_processing: true      # Dropbox ki 2GB limit bachane ke liye
 min_file_age_minutes: 10           # adhoori upload skip karne ke liye
 whisper_model: "base"              # tiny / base / small (small zyada accurate, slow)
 whisper_language: null             # null = auto detect, ya "en", "ur", "hi"
-gemini_model: "gemini-2.5-flash"   # agar purana ho jaye to AI Studio se naya naam daalo
+gemini_model: "gemini-3.6-flash"
+gemini_models: ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]   # pehla fail ho to agla try hota hai
 days_per_video: 2                  # ek video par kitne din lagane hain (clips = max_clips_per_day x days_per_video)
 queue_order: "created"             # "created" = pehle upload pehle kaam, "name" = file name ke order me (01_, 02_...)
 use_drive: true                    # Google Drive folder (DRIVE_FOLDER_ID + GDRIVE_SA_JSON secrets)
@@ -19,3 +20,18 @@ min_source_minutes: 10             # isse chhoti videos / Shorts skip
 use_dropbox_inbox: true            # DROPBOX_* secrets na hon to khud skip ho jata hai
 youtube_upload: false              # true = clips apne channel par PRIVATE draft upload (setup SETUP.md me)
 youtube_uploads_per_day: 6         # API quota limit
+
+# ---- US audience scheduling ----
+timezone: "America/New_York"       # DST khud handle hota hai
+# Har entry = ek post. Jitni entries, utne clips/din (max_clips_per_day khud ban jata hai). Ye mere andaze hain;
+# apne YouTube/IG analytics dekh kar badlo.
+post_hours: ["09:00", "11:00", "12:00", "13:00", "15:00", "17:00", "18:00", "19:00", "20:00", "21:00"]
+# 5 clips/din ke liye misaal:  ["12:00", "15:00", "18:00", "20:00", "21:00"]
+# 4 clips/din ke liye misaal:  ["12:00", "17:00", "19:00", "21:00"]
+platforms:
+  youtube: true
+  facebook: true
+  instagram: true
+youtube_privacy: "public"          # audit se pehle YouTube ise private hi rakhta hai
+music_volume: 0.22                 # music/ folder me tracks ho to hi lagta hai
+telegram_send_clips: true          # TikTok manual post ke liye Telegram par bhi clip bhejo (band karna ho to false)

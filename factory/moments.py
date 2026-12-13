@@ -9,7 +9,11 @@ Rules:
 - Return ONLY a JSON array. Each item: {{"start": seconds, "end": seconds, "score": 1-10,
   "title": "max 70 chars, catchy but honest", "description": "1-2 sentences",
   "hashtags": ["5 to 8 tags without #"]}}
-- Write title/description in the same language as the transcript.
+- The audience is mostly in the US: write title/description in English (unless the video is clearly not English).
+- If the main guest/speaker/creator is identifiable (from the file name or transcript), put their NAME in the title naturally
+  (e.g. "<Name> admits ...") and add their name as a hashtag. Never invent names or claims; titles must be truthful about the clip.
+
+VIDEO FILE NAME (context): {name}
 
 TRANSCRIPT:
 {t}
@@ -17,17 +21,27 @@ TRANSCRIPT:
 
 
 def _call(cfg, prompt):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{cfg['gemini_model']}:generateContent"
+    models = cfg.get("gemini_models") or [cfg["gemini_model"]]
     body = {"contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4}}
-    for attempt in range(5):
-        r = requests.post(url, params={"key": os.environ["GEMINI_API_KEY"]}, json=body, timeout=300)
-        if r.status_code in (429, 500, 503):
-            time.sleep(20 * (attempt + 1))
-            continue
-        r.raise_for_status()
-        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
-    raise RuntimeError("Gemini API baar baar fail hui")
+            "generationConfig": {"responseMimeType": "application/json"}}
+    key = os.environ["GEMINI_API_KEY"].strip()
+    last = ""
+    for model in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        r = None
+        for attempt in range(5):
+            r = requests.post(url, headers={"x-goog-api-key": key}, json=body, timeout=300)
+            if r.status_code in (429, 500, 503):
+                time.sleep(20 * (attempt + 1))
+                continue
+            break
+        if r.status_code == 200:
+            return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        last = f"{model}: HTTP {r.status_code} {r.text[:300]}"
+        print("Gemini fail ->", last)
+        if r.status_code not in (400, 404):
+            break
+    raise RuntimeError("Gemini fail: " + last)
 
 
 def _parse(text):
@@ -49,10 +63,10 @@ def _snap(c, segs, lo, hi):
     return st, en
 
 
-def pick(segments, cfg):
+def pick(segments, cfg, video_name=""):
     lo, hi = cfg["min_clip_sec"], cfg["max_clip_sec"]
     transcript = "\n".join(f"[{s['start']:.1f}] {s['text']}" for s in segments)
-    raw = _parse(_call(cfg, PROMPT.format(n=cfg["clips_per_video"], lo=lo, hi=hi, t=transcript)))
+    raw = _parse(_call(cfg, PROMPT.format(n=cfg["clips_per_video"], lo=lo, hi=hi, t=transcript, name=video_name)))
     clips = []
     for c in sorted(raw, key=lambda x: -float(x.get("score", 0))):
         try:

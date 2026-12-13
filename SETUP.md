@@ -1,43 +1,66 @@
-# Clipping Factory v3 — Bulk Queue (Google Drive / Dropbox)
+# Clipping Factory v4 — Auto Post (YouTube + Facebook + Instagram), US-time schedule
 
-Tum ek sath 10+ long videos ek Drive folder me daalte ho. Factory unhe queue me ek ek karke chalati hai:
-- Roz max 10 clips (config: max_clips_per_day)
-- Har video par ~2 din (config: days_per_video). Video 1 ka plan banta hai (transcribe + AI moments, sirf ek baar), phir roz 10 clips render hoti hain.
-- Video ke clips khatam -> Telegram par "Video complete" -> agli video.
-- Beech me nayi video daalo to wo queue ke aakhir me lag jati hai (upload time ke hisab se; queue_order: "name" se file name order bhi ho sakta hai).
+Flow: Drive me long videos -> render workflow roz clips banata hai aur GitHub Release "queue" me rakhta hai ->
+poster workflow har ghante US-time slot par YouTube / Facebook Reels / Instagram Reels par post karta hai.
+TikTok: abhi Telegram se (neeche note).
 
-## A. Google Drive setup (15GB free, recommended)
-1. Drive me folder banao, e.g. `Clipping Inbox`. Folder ke URL ka last hissa = `DRIVE_FOLDER_ID`
-   (drive.google.com/drive/folders/<YEH_HISSA>).
-2. console.cloud.google.com -> New Project -> APIs & Services -> Library -> **Google Drive API** -> Enable.
-3. IAM & Admin -> Service Accounts -> Create (naam kuch bhi) -> Done.
-4. Us service account par click -> Keys -> Add key -> Create new key -> JSON. File download hogi.
-5. Us JSON file ka poora text = secret `GDRIVE_SA_JSON`.
-6. JSON me `client_email` hai (xxx@yyy.iam.gserviceaccount.com). Drive folder ko is email ke saath **Share** karo (Viewer kafi hai).
-7. Videos ke naam "CreatorName - episode 12.mp4" rakho to clip caption me "Credit: CreatorName" khud aa jata hai.
+## 0. Pehle Telegram 404 theek karo (optional, ab sirf notification/backup)
+404 ka matlab bot token galat/khali hai. Check:
+1. Repo -> Settings -> Secrets: naam bilkul `TELEGRAM_BOT_TOKEN`.
+2. Value format `123456789:AAH...` — bina "bot" lafz, space, quotes ke.
+3. Browser me kholo: https://api.telegram.org/bot<TOKEN>/getMe  -> `"ok":true` aana chahiye.
+4. `TELEGRAM_CHAT_ID`: bot ko /start bhejo, phir .../getUpdates me `"chat":{"id":...}`.
+(Node.js 20 deprecated warning bekaar hai, ignore karo.)
 
-(Dropbox free sirf 2GB deta hai, 10 long videos ke liye kam. Dropbox optional hai; SETUP ka purana tareeqa niche.)
+## 1. Pehle se chal rahe secrets
+GEMINI_API_KEY, GDRIVE_SA_JSON, DRIVE_FOLDER_ID (aur Telegram wale).
 
-## B. Baaki keys
-1. Gemini: https://aistudio.google.com/apikey -> `GEMINI_API_KEY`
-2. Telegram: @BotFather -> /newbot -> `TELEGRAM_BOT_TOKEN`; bot ko message bhejo; phir
-   `https://api.telegram.org/bot<TOKEN>/getUpdates` -> `"chat":{"id":...}` = `TELEGRAM_CHAT_ID`
+## 2. Facebook Page + Instagram (official API, free)
+Zarurat: Instagram account Business/Creator ho aur ek Facebook Page se linked ho.
+1. developers.facebook.com -> My Apps -> Create App (type: Business). App ko **Development mode** me rehne do
+   (apne hi accounts ke liye App Review nahi chahiye; tum app ke admin ho).
+2. Tools -> Graph API Explorer: apni app select karo, User Token lo, permissions tick karo:
+   `pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish`
+   (zarurat par `business_management`). Generate Access Token.
+3. PC par: `pip install requests` phir
+   `python tools_meta_tokens.py APP_ID APP_SECRET <wo short token>`
+   Output me aayega: `FB_PAGE_ID`, `META_PAGE_TOKEN`, `IG_USER_ID`. Teeno GitHub Secrets me daalo.
+4. config.yaml: `platforms.facebook / instagram: true` (default true).
 
-## C. GitHub
-1. Is folder ki sab files repo `Clipping-Factory` me push karo (.github/workflows/factory.yml samet).
-2. Settings -> Secrets and variables -> Actions -> New secret:
-   `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GDRIVE_SA_JSON`, `DRIVE_FOLDER_ID`
-3. Actions -> "Clipping Factory" -> Run workflow (pehle sirf 1-2 videos daal kar test).
-4. Uske baad roz 2 baar khud chalta hai (07:30 aur 19:30 Pakistan time). Clips Telegram par aati hain.
+## 3. YouTube (auto-public ke liye audit chahiye)
+1. console.cloud.google.com -> project -> "YouTube Data API v3" Enable.
+2. OAuth consent screen: External -> **Publish app (In production)**.
+3. Credentials -> OAuth client -> Desktop app -> Client ID/Secret.
+4. PC par: `python tools_get_youtube_token.py CLIENT_ID CLIENT_SECRET` -> refresh token.
+5. Secrets: `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`.
+6. **Dhyan**: Google naye unverified API projects ki uploads private lock kar deta hai jab tak "YouTube API Services audit"
+   pass na ho (form bharna hota hai, free hai, kuch hafte lag sakte hain). Tab tak upload private jati hai aur tum Studio se public karte ho.
+   Audit ke liye apply karo; pass hone par kuch badalna nahi, khud public hone lagegi.
+   Quota ab Google ke docs ke mutabiq ~100 uploads/din hai, 10 clips ke liye kaafi.
 
-## D. Roz ka routine
-Kuch nahi. Telegram se clips download karo aur post karo. Nayi videos bas Drive folder me daalte raho.
+## 4. TikTok
+TikTok ki apni API unaudited app ko sirf private posts deti hai, aur audit ke rules personal/internal tools ke liye nahi hain.
+Isliye abhi: `telegram_send_clips: true` rakho, clips Telegram par aati hain, TikTok par ek tap me post karo.
+Agla option: Buffer (free plan me 3 channels, API bhi free plan me) — chaho to alag se wire kar denge.
 
-## E. Dhyan
-- Drive 15GB: 10 long 1080p videos zyada ho sakti hain. Done videos Drive se delete karte raho, ya 2 batches me daalo.
-- Quality: landscape se vertical crop me upscale hota hai. Source kam az kam 1080p rakho (720p dhundhla aayega).
-- Actions minutes: private repo 2000 min/month. Roz ~30-60 min lagenge, yaani limit ke qareeb. Zyada pade to repo public kar do
-  (runners free; secrets safe; state me sirf clip titles/timestamps aur un clips ke words rehte hain, poora transcript nahi).
-- `state/` folder mat delete karna: isi me queue ki progress hai.
-- Optional: apne channel par private YouTube draft upload (`youtube_upload: true`) — setup ke steps pichli SETUP me the; keys: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN, `tools_get_youtube_token.py` se token.
-- Purane tareeqe (YouTube link / podcast RSS / Dropbox) abhi bhi code me hain, `approved_creators.yaml` aur DROPBOX_* secrets se.
+## 5. Schedule (US audience)
+`config.yaml` -> `timezone: America/New_York`, `post_hours: [...]`. Entries ki ginti = roz ke clips.
+Presets file me likhe hain (10 / 5 / 4 clips). Ye general andaze hain, apne analytics se badlo.
+Render roz 07:30 aur 13:30 Pakistan time par chalta hai; poster US 9am se raat tak har ghante.
+
+## 6. Music
+`music/` folder me royalty-free mp3 daalo. Har clip par random track halki volume par chalta hai aur bolte waqt dheema ho jata hai.
+Popular gaane mat daalo (claim/mute/strike). Folder khali ho to music nahi lagta.
+
+## 7. Titles
+Video ka naam `IShowSpeed - Podcast Ep 3.mp4` jaisa rakho: AI naam ko title aur hashtag me daalta hai (jab transcript se bhi match kare).
+
+## 8. Drive se purani video delete
+Telegram par "Video complete" aaye ya `state/processed.json` me wo video "videos" me ho, tab delete karo (trash bhi khali karo).
+Beech me delete mat karo: roz ka render usi file ko dobara download karta hai.
+
+## 9. GitHub
+Is zip ki files repo me daalo (purani overwrite). Actions me do workflows: "Clipping Factory (render)" aur "Auto Poster".
+Pehle render ko Run workflow se chalao; Actions -> Releases me `queue` bante dekho; phir "Auto Poster" manual run se test (jab koi clip due ho).
+Repo **public** rakho: render + poster ke minutes private repo ki 2000 min/month limit se zyada ho jate hain.
+(Public me `queue` release ke clips post hone tak dikh sakte hain, post ke baad delete ho jate hain.)

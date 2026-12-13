@@ -9,7 +9,7 @@ def _access_token():
     return r.json()["access_token"]
 
 
-def upload_private(path, clip):
+def upload(path, clip, privacy="public"):
     """Apne channel par PRIVATE draft upload. Public tum Studio se khud karoge
     (unverified API project ki uploads Google public karne nahi deta)."""
     tok = _access_token()
@@ -18,7 +18,7 @@ def upload_private(path, clip):
     if clip.get("credit"):
         desc += f"\n\nCredit: {clip['credit']}"
     meta = {"snippet": {"title": clip["title"][:100], "description": desc[:4900], "categoryId": "22"},
-            "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False}}
+            "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}}
     h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8",
          "X-Upload-Content-Type": "video/mp4"}
     r = requests.post("https://www.googleapis.com/upload/youtube/v3/videos",
@@ -28,3 +28,6 @@ def upload_private(path, clip):
         up = requests.put(r.headers["Location"], data=f, headers={"Content-Type": "video/mp4"}, timeout=1800)
     up.raise_for_status()
     return up.json().get("id")
+
+
+upload_private = lambda path, clip: upload(path, clip, "private")

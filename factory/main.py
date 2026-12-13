@@ -1,5 +1,5 @@
-import os, json, math, shutil, hashlib, datetime, traceback, yaml
-from factory import sources, transcribe, moments, render, publish
+import os, sys, json, math, shutil, hashlib, datetime, traceback, subprocess, yaml
+from factory import sources, transcribe, moments, render, publish, schedule
 
 STATE = "state/processed.json"
 WORK = "/tmp/work"
@@ -8,7 +8,7 @@ WORK = "/tmp/work"
 def load():
     with open(STATE) as f:
         s = json.load(f)
-    for k in ("videos", "daily", "fails", "yt_daily"):
+    for k in ("videos", "daily", "fails"):
         s.setdefault(k, {})
     return s
 
@@ -34,19 +34,39 @@ def sort_key(cfg):
     return key
 
 
-def yt_enabled(cfg):
-    return cfg.get("youtube_upload") and os.environ.get("YT_REFRESH_TOKEN")
+def gh(*args):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"gh {' '.join(args[:2])}: {r.stderr[-300:]}")
+
+
+def upload_asset(path, name):
+    dst = os.path.join(os.path.dirname(path), name)
+    shutil.copy(path, dst)
+    try:
+        gh("release", "view", "queue")
+    except RuntimeError:
+        gh("release", "create", "queue", "-t", "clip queue", "-n", "temporary storage for scheduled clips")
+    gh("release", "upload", "queue", dst, "--clobber")
 
 
 def main():
     cfg = yaml.safe_load(open("config.yaml"))
+    cfg["max_clips_per_day"] = len(cfg["post_hours"])
     cfg["clips_per_video"] = cfg["max_clips_per_day"] * cfg["days_per_video"]
+    publish.check()
     st = load()
     today = datetime.datetime.utcnow().strftime("%Y-%m-%d")
+    if st.get("fails_date") != today:          # har din failed videos ko dobara mauqa
+        st["fails"], st["fails_date"] = {}, today
+    sched = schedule.prune(schedule.load())
+    schedule.save(sched)
+    errors = 0
     budget = cfg["max_clips_per_day"] - st["daily"].get(today, 0)
     if budget <= 0:
         print("Aaj ka clip quota poora.")
-        return
+        save(st)
+        return 0
     os.makedirs("state/plans", exist_ok=True)
     items = sorted(sources.discover(cfg, st["videos"]), key=sort_key(cfg))
     print(f"Queue me {len(items)} video(s)")
@@ -68,7 +88,7 @@ def main():
                 segs = transcribe.transcribe(src, cfg["whisper_model"], cfg["whisper_language"])
                 if not segs:
                     raise RuntimeError("Transcript khali")
-                clips = moments.pick(segs, cfg)
+                clips = moments.pick(segs, cfg, it["name"])
                 if not clips:
                     raise RuntimeError("AI ko koi clip-worthy moment nahi mila")
                 for c in clips:
@@ -85,25 +105,26 @@ def main():
                 c["credit"] = it["creator"]
                 out = os.path.join(WORK, f"clip_{plan['next'] + 1}.mp4")
                 render.render_clip(src, c["start"], c["end"], c["words"], out, cfg, WORK)
-                publish.send_video(out, c)
-                if yt_enabled(cfg) and st["yt_daily"].get(today, 0) < cfg["youtube_uploads_per_day"]:
-                    try:
-                        from factory import youtube_upload
-                        youtube_upload.upload_private(out, c)
-                        st["yt_daily"][today] = st["yt_daily"].get(today, 0) + 1
-                    except Exception as ex:
-                        publish.send_text(f"YouTube upload fail: {ex}")
+                name = "c" + hashlib.sha1(f"{it['id']}-{plan['next']}".encode()).hexdigest()[:10] + ".mp4"
+                upload_asset(out, name)
+                due = schedule.assign(cfg, sched, 1)[0]
+                sched.append({"file": name, "due": due, "title": c["title"], "description": c["description"],
+                              "hashtags": c["hashtags"], "credit": c.get("credit", "")})
+                schedule.save(sched)
+                if cfg.get("telegram_send_clips"):
+                    publish.send_video(out, c)
                 plan["next"] += 1
                 budget -= 1
                 st["daily"][today] = st["daily"].get(today, 0) + 1
                 dump(plan, pp)
                 save(st)
+                print(f"Clip scheduled for {due} UTC: {c['title']}")
             if plan["next"] >= len(plan["clips"]):
                 st["videos"][it["id"]] = {"name": it["name"], "clips": len(plan["clips"]), "date": today}
                 save(st)
                 os.remove(pp)
                 sources.cleanup(it, cfg)
-                publish.send_text(f"Video complete: {it['name']} (Drive se ab delete kar sakte ho)")
+                publish.send_text(f"Video complete: {it['name']} - ab Drive se delete kar sakte ho.")
         except sources.NotReady as ex:
             print("Abhi ready nahi:", ex)
         except sources.Skip as ex:
@@ -111,15 +132,15 @@ def main():
             st["videos"][it["id"]] = {"name": it["name"], "clips": 0, "skipped": str(ex), "date": today}
             save(st)
         except Exception as ex:
+            errors += 1
             traceback.print_exc()
             st["fails"][it["id"]] = st["fails"].get(it["id"], 0) + 1
             save(st)
-            try:
-                publish.send_text(f"Factory error [{it['name']}]: {ex}")
-            except Exception:
-                pass
+            publish.send_text(f"Factory error [{it['name']}]: {ex}")
+    save(st)
     shutil.rmtree(WORK, ignore_errors=True)
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

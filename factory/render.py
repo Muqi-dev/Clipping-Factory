@@ -1,6 +1,15 @@
-import os, subprocess, cv2, numpy as np
+import os, random, subprocess, cv2, numpy as np
 
 FPS = 30
+MUSIC_EXT = (".mp3", ".m4a", ".wav", ".ogg", ".aac")
+
+
+def _pick_music():
+    d = os.path.abspath("music")
+    if not os.path.isdir(d):
+        return None
+    files = [os.path.join(d, f) for f in os.listdir(d) if f.lower().endswith(MUSIC_EXT)]
+    return random.choice(files) if files else None
 
 
 def _smooth(a, win):
@@ -106,13 +115,22 @@ def render_clip(src, start, end, words, out_path, cfg, workdir):
     z = _smooth(step, FPS * 0.4)
     base_h = min(H0, W0 * 16 / 9)
 
-    proc = subprocess.Popen(
-        ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
-         "-i", "cut.mp4", "-map", "0:v", "-map", "1:a?", "-vf", f"ass={ass}",
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-maxrate", "5M", "-bufsize", "10M",
-         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-shortest",
-         os.path.abspath(out_path)],
-        stdin=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=workdir)
+    music = _pick_music()
+    cmd = ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
+           "-i", "cut.mp4"]
+    if music:
+        cmd += ["-stream_loop", "-1", "-i", music]
+        fc = (f"[0:v]ass={ass}[v];[1:a]asplit=2[sc][sp];[2:a]volume={cfg.get('music_volume', 0.22)}[m];"
+              "[m][sc]sidechaincompress=threshold=0.02:ratio=6:attack=20:release=400[md];"
+              "[sp][md]amix=inputs=2:duration=first:normalize=0[a]")
+        cmd += ["-filter_complex", fc, "-map", "[v]", "-map", "[a]"]
+    else:
+        cmd += ["-map", "0:v", "-map", "1:a?", "-vf", f"ass={ass}"]
+    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-maxrate", "5M", "-bufsize", "10M",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-shortest",
+            os.path.abspath(out_path)]
+    logf = open(os.path.join(workdir, "ffmpeg.log"), "wb")
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=logf, cwd=workdir)
     cap = cv2.VideoCapture(tmp)
     for i in range(n):
         ok, f = cap.read()
@@ -128,6 +146,8 @@ def render_clip(src, start, end, words, out_path, cfg, workdir):
     cap.release()
     proc.stdin.close()
     proc.wait()
+    logf.close()
     if proc.returncode != 0:
-        raise RuntimeError("ffmpeg render fail")
+        tail = open(os.path.join(workdir, "ffmpeg.log"), errors="ignore").read()[-600:]
+        raise RuntimeError("ffmpeg render fail: " + tail)
     return out_path
