@@ -53,8 +53,12 @@ def upload_asset(path, name):
 def main():
     cfg = yaml.safe_load(open("config.yaml"))
     cfg["max_clips_per_day"] = len(cfg["post_hours"])
-    cfg["clips_per_video"] = cfg["max_clips_per_day"] * cfg["days_per_video"]
     publish.check()
+    key_err = moments.check_key()
+    if key_err:
+        print("ERROR:", key_err)
+        publish.send_text("Factory ruki: " + key_err + " (naya key AI Studio se banao aur GitHub secret GEMINI_API_KEY update karo)")
+        return 1
     st = load()
     today = datetime.datetime.utcnow().strftime("%Y-%m-%d")
     if st.get("fails_date") != today:          # har din failed videos ko dobara mauqa
@@ -88,6 +92,10 @@ def main():
                 segs = transcribe.transcribe(src, cfg["whisper_model"], cfg["whisper_language"])
                 if not segs:
                     raise RuntimeError("Transcript khali")
+                dur_min = segs[-1]["end"] / 60
+                cfg["clips_per_video"] = max(3, min(cfg.get("max_clips_per_video", 60),
+                                                    round(dur_min / cfg.get("minutes_per_clip", 2.0))))
+                print(f"Video {dur_min:.0f} min -> AI se max {cfg['clips_per_video']} clips maange")
                 clips = moments.pick(segs, cfg, it["name"])
                 if not clips:
                     raise RuntimeError("AI ko koi clip-worthy moment nahi mila")
@@ -104,7 +112,7 @@ def main():
                 c = plan["clips"][plan["next"]]
                 c["credit"] = it["creator"]
                 out = os.path.join(WORK, f"clip_{plan['next'] + 1}.mp4")
-                render.render_clip(src, c["start"], c["end"], c["words"], out, cfg, WORK)
+                render.render_clip(src, c["start"], c["end"], c["words"], out, cfg, WORK, c.get("hook") or c["title"])
                 name = "c" + hashlib.sha1(f"{it['id']}-{plan['next']}".encode()).hexdigest()[:10] + ".mp4"
                 upload_asset(out, name)
                 due = schedule.assign(cfg, sched, 1)[0]

@@ -1,4 +1,4 @@
-import os, random, subprocess, cv2, numpy as np
+import os, random, subprocess, cv2, numpy as np, requests
 
 FPS = 30
 MUSIC_EXT = (".mp3", ".m4a", ".wav", ".ogg", ".aac")
@@ -26,21 +26,33 @@ def _ass_time(t):
     return f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}"
 
 
-def build_ass(words, W, H, path, per=3):
+def _hex(c, ass_tag=False):
+    c = c.lstrip("#")
+    r, g, b = c[0:2], c[2:4], c[4:6]
+    return f"&H{b}{g}{r}&" if ass_tag else f"&H00{b}{g}{r}"
+
+
+def build_ass(words, W, H, path, style, hook_text=""):
+    st = style
+    size, per = st.get("font_size", 84), st.get("words_per_line", 3)
+    text_c, hi_c, out_c = st.get("text_color", "#FFFFFF"), st.get("highlight_color", "#FFE600"), st.get("outline_color", "#000000")
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
 PlayResY: {H}
-WrapStyle: 2
+WrapStyle: 0
 
 [V4+ Styles]
 Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
-Style: Default,Montserrat,84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,6,2,2,60,60,520,1
+Style: Default,{st.get('font', 'Montserrat')},{size},{_hex(text_c)},{_hex(text_c)},{_hex(out_c)},&H64000000,-1,0,0,0,100,100,0,0,1,{st.get('outline', 6)},2,2,60,60,{st.get('caption_margin_bottom', 520)},1
+Style: Hook,{st.get('font', 'Montserrat')},{st.get('hook_font_size', 64)},&H00FFFFFF,&H00FFFFFF,&HB0000000,&H00000000,-1,0,0,0,100,100,0,0,3,18,0,8,70,70,{st.get('hook_margin_top', 330)},1
 
 [Events]
 Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
 """
-    clean = lambda s: s.replace("{", "").replace("}", "").replace("\\", "").upper()
+    clean = lambda s_: s_.replace("{", "").replace("}", "").replace("\\", "").upper()
+    hi_tag = "{\\c" + _hex(hi_c, True)
+    pop = "\\fscx82\\fscy82\\t(0,90,\\fscx112\\fscy112)\\t(90,170,\\fscx100\\fscy100)" if st.get("pop_animation", True) else ""
     groups, cur = [], []
     for w in words:
         if cur and (len(cur) >= per or w["s"] - cur[-1]["e"] > 0.7):
@@ -50,22 +62,56 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
     if cur:
         groups.append(cur)
     lines = []
+    if hook_text and st.get("hook_title", True):
+        secs = st.get("hook_seconds", 3.0)
+        lines.append(f"Dialogue: 1,{_ass_time(0.1)},{_ass_time(secs)},Hook,,0,0,0,,{{\\fad(200,250)}}{clean(hook_text)}")
     for g in groups:
         for i, w in enumerate(g):
-            end = g[i + 1]["s"] if i + 1 < len(g) else w["e"] + 0.15
+            end_t = g[i + 1]["s"] if i + 1 < len(g) else w["e"] + 0.15
             parts = []
             for j, x in enumerate(g):
                 t = clean(x["w"])
-                parts.append("{\\c&H00FFFF&}" + t + "{\\c&HFFFFFF&}" if j == i else t)
-            lines.append(f"Dialogue: 0,{_ass_time(w['s'])},{_ass_time(max(end, w['s'] + 0.05))},Default,,0,0,0,,{' '.join(parts)}")
+                parts.append(hi_tag + pop + "}" + t + "{\\r}" if j == i else t)
+            lines.append(f"Dialogue: 0,{_ass_time(w['s'])},{_ass_time(max(end_t, w['s'] + 0.05))},Default,,0,0,0,,{' '.join(parts)}")
     with open(path, "w", encoding="utf-8") as f:
         f.write(head + "\n".join(lines) + "\n")
 
 
+def _load_cascade():
+    name = "haarcascade_frontalface_default.xml"
+    paths = []
+    try:
+        paths.append(cv2.data.haarcascades + name)
+    except Exception:
+        pass
+    paths.append("/tmp/" + name)
+    for p in paths:
+        if os.path.exists(p):
+            c = cv2.CascadeClassifier(p)
+            if not c.empty():
+                return c
+    try:
+        r = requests.get("https://raw.githubusercontent.com/opencv/opencv/4.x/data/haarcascades/" + name, timeout=30)
+        r.raise_for_status()
+        with open("/tmp/" + name, "wb") as f:
+            f.write(r.content)
+        c = cv2.CascadeClassifier("/tmp/" + name)
+        if not c.empty():
+            return c
+    except Exception as ex:
+        print("Face model download fail:", ex)
+    return None
+
+
 def _track_faces(path, W0, H0):
     """Har frame ke liye smoothed (x, y) face center. Face na mile to frame center."""
-    cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    cascade = _load_cascade()
     cap = cv2.VideoCapture(path)
+    if cascade is None:
+        print("WARNING: face detection model nahi mila, center crop use hoga")
+        n = max(int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), 1)
+        cap.release()
+        return np.full(n, W0 / 2), np.full(n, H0 / 2)
     n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     step = max(1, FPS // 3)
     idx, pts = 0, []
@@ -92,7 +138,7 @@ def _track_faces(path, W0, H0):
     return _smooth(cx, FPS * 1.2), _smooth(cy, FPS * 1.2)
 
 
-def render_clip(src, start, end, words, out_path, cfg, workdir):
+def render_clip(src, start, end, words, out_path, cfg, workdir, hook=""):
     OW, OH = cfg["out_w"], cfg["out_h"]
     dur = end - start
     tmp = os.path.join(workdir, "cut.mp4")
@@ -103,7 +149,7 @@ def render_clip(src, start, end, words, out_path, cfg, workdir):
                    check=True, capture_output=True)
     rel = [{"w": w["w"], "s": w["s"] - start, "e": w["e"] - start}
            for w in words if w["s"] >= start - 0.05 and w["e"] <= end + 0.05]
-    build_ass(rel, OW, OH, os.path.join(workdir, ass))
+    build_ass(rel, OW, OH, os.path.join(workdir, ass), cfg.get("style", {}), hook)
 
     cap = cv2.VideoCapture(tmp)
     W0, H0 = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))

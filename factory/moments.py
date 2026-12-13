@@ -1,30 +1,52 @@
 import os, json, re, time, requests
 
-PROMPT = """You are an expert short-form video editor (TikTok / Reels / Shorts).
+PROMPT = """You are a top short-form video editor and viral title writer (TikTok / Reels / Shorts) for a US audience.
 Below is a timestamped transcript (seconds) of a long video.
-Pick up to {n} of the best moments: emotional, funny, controversial, surprising or highly valuable.
+Pick up to {n} of the best moments: emotional, funny, shocking, controversial, surprising or highly valuable.
 Rules:
 - Each clip must be {lo}-{hi} seconds long, make sense on its own, open with a strong hook, end on a complete thought.
 - Clips must not overlap. Spread the picks across the WHOLE video, not just the beginning.
-- Return ONLY a JSON array. Each item: {{"start": seconds, "end": seconds, "score": 1-10,
-  "title": "max 70 chars, catchy but honest", "description": "1-2 sentences",
-  "hashtags": ["5 to 8 tags without #"]}}
-- The audience is mostly in the US: write title/description in English (unless the video is clearly not English).
-- If the main guest/speaker/creator is identifiable (from the file name or transcript), put their NAME in the title naturally
-  (e.g. "<Name> admits ...") and add their name as a hashtag. Never invent names or claims; titles must be truthful about the clip.
+- Quality over quantity: if fewer than {n} moments are genuinely good, return fewer.
+- Return ONLY a JSON array. Each item:
+  {{"start": seconds, "end": seconds, "score": 1-10 (how viral it could be),
+    "title": "...", "hook": "...", "description": "...", "hashtags": ["5 to 8 tags without #"]}}
+- TITLE: write a fresh, scroll-stopping title for THIS specific clip based on what actually happens in it
+  (never reuse the file name). Max 70 chars. Use curiosity, emotion, a surprising detail or a question,
+  and real names when known. Examples of the style: "He Never Expected This Question About His Money",
+  "Sam Altman Admits What Scares Him Most". Must stay truthful to the clip (no fake claims).
+- HOOK: 3-8 punchy words shown on screen during the first seconds of the clip (not the same as the title).
+- Write everything in English (unless the video is clearly not English).
+- If the main guest/speaker/creator is identifiable (from the file name or transcript), include their NAME
+  in the title naturally and as a hashtag. Never invent names.
 
-VIDEO FILE NAME (context): {name}
+VIDEO FILE NAME (context only, do not copy it as the title): {name}
 
 TRANSCRIPT:
 {t}
 """
 
 
+def _key():
+    return os.environ.get("GEMINI_API_KEY", "").strip().strip("\"'")
+
+
+def check_key():
+    """Run shuru hote hi key check: galat ho to transcribe ka waqt zaaya nahi hota."""
+    key = _key()
+    if not key:
+        return "GEMINI_API_KEY secret khali hai ya naam galat hai."
+    r = requests.get("https://generativelanguage.googleapis.com/v1beta/models",
+                     headers={"x-goog-api-key": key}, params={"pageSize": 1}, timeout=30)
+    if r.status_code == 200:
+        return None
+    return f"Gemini key reject hui (HTTP {r.status_code}): {r.text[:160]}"
+
+
 def _call(cfg, prompt):
     models = cfg.get("gemini_models") or [cfg["gemini_model"]]
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json"}}
-    key = os.environ["GEMINI_API_KEY"].strip()
+    key = _key()
     last = ""
     for model in models:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -75,11 +97,14 @@ def pick(segments, cfg, video_name=""):
             continue
         if not snapped:
             continue
+        if float(c.get("score", 0)) < cfg.get("min_score", 0):
+            continue
         st, en = snapped
         if any(st < k["end"] and en > k["start"] for k in clips):
             continue
         clips.append({"start": st, "end": en, "score": c.get("score", 0),
                       "title": str(c.get("title", "Clip"))[:100],
+                      "hook": str(c.get("hook") or c.get("title", ""))[:80],
                       "description": str(c.get("description", "")),
                       "hashtags": [str(h).lstrip("#").replace(" ", "") for h in c.get("hashtags", [])][:8]})
     return clips
