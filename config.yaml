@@ -5,11 +5,10 @@ whisper_model: "base"              # tiny / base / small (small zyada accurate, 
 whisper_language: null             # null = auto detect, ya "en", "ur", "hi"
 gemini_model: "gemini-3.6-flash"
 gemini_models: ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]   # pehla fail ho to agla try hota hai
-days_per_video: 2                  # ek video par kitne din lagane hain (clips = max_clips_per_day x days_per_video)
 queue_order: "created"             # "created" = pehle upload pehle kaam, "name" = file name ke order me (01_, 02_...)
 use_drive: true                    # Google Drive folder (DRIVE_FOLDER_ID + GDRIVE_SA_JSON secrets)
 max_clips_per_day: 10
-min_clip_sec: 30
+min_clip_sec: 25
 max_clip_sec: 60
 out_w: 1080
 out_h: 1920
@@ -35,3 +34,24 @@ platforms:
 youtube_privacy: "public"          # audit se pehle YouTube ise private hi rakhta hai
 music_volume: 0.22                 # music/ folder me tracks ho to hi lagta hai
 telegram_send_clips: true          # TikTok manual post ke liye Telegram par bhi clip bhejo (band karna ho to false)
+
+# ---- clips ki tadaad: video jitni lambi, utni clips ----
+minutes_per_clip: 2.0              # 1 clip har ~2 min par: 11 min ~5-6 clips, 1 ghanta ~30 clips. Kam karoge to zyada clips (quality girti hai)
+max_clips_per_video: 60
+min_score: 6                       # AI ke 1-10 viral score se kam wali clips drop
+
+# ---- look & feel ----
+style:
+  font: "Montserrat"
+  font_size: 84
+  text_color: "#FFFFFF"
+  highlight_color: "#FFE600"       # bolta hua word
+  outline_color: "#000000"
+  outline: 6
+  caption_margin_bottom: 520       # captions neeche se kitni unchai par
+  words_per_line: 3
+  pop_animation: true              # bolte word par halka pop
+  hook_title: true                 # shuru ke seconds me upar hook text
+  hook_seconds: 3.0
+  hook_font_size: 72
+  hook_margin_top: 330

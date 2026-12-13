@@ -64,3 +64,13 @@ Is zip ki files repo me daalo (purani overwrite). Actions me do workflows: "Clip
 Pehle render ko Run workflow se chalao; Actions -> Releases me `queue` bante dekho; phir "Auto Poster" manual run se test (jab koi clip due ho).
 Repo **public** rakho: render + poster ke minutes private repo ki 2000 min/month limit se zyada ho jate hain.
 (Public me `queue` release ke clips post hone tak dikh sakte hain, post ke baad delete ho jate hain.)
+
+## Gemini key (v4.2)
+Run ke shuru me key check hota hai; galat ho to Telegram par saaf message aata hai aur run foran ruk jati hai (transcribe ka waqt zaaya nahi hota).
+Key theek karne ke liye: aistudio.google.com/apikey -> Create API key (alag project me, taake dusre projects ki quota na bate)
+-> browser me test: https://generativelanguage.googleapis.com/v1beta/models?key=TUMHARI_KEY  (models ki list aani chahiye)
+-> GitHub secret `GEMINI_API_KEY` update karo (sirf key paste karo, aage peeche space ya quotes nahi).
+
+## Clips ki tadaad
+`minutes_per_clip: 2.0` => 11 min ~5-6 clips, 1 ghanta ~30 clips. 20-30 clips 11 min se nikalna mumkin nahi (30-60 sec ki clips = poori video).
+Zyada chahiye to minutes_per_clip kam karo (1.2) aur min_clip_sec 20 karo; quality aur variety kam hogi.
