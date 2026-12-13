@@ -1,13 +1,13 @@
-name: Clipping Factory
+name: Clipping Factory (render)
 on:
   schedule:
     - cron: "30 2 * * *"
-    - cron: "30 14 * * *"
+    - cron: "30 8 * * *"
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: factory
+  group: factory-render
   cancel-in-progress: false
 jobs:
   run:
@@ -32,21 +32,21 @@ jobs:
       - name: Run factory
         run: python -m factory.main
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
-          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
-          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
       - name: Save state
         if: always()
         run: |
           git config user.name "factory-bot"
           git config user.email "factory-bot@users.noreply.github.com"
           git add -A state/
-          git diff --cached --quiet || (git commit -m "update state" && git push)
+          git diff --cached --quiet || git commit -m "render state"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
