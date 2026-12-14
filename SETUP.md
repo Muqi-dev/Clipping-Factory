@@ -74,3 +74,29 @@ Key theek karne ke liye: aistudio.google.com/apikey -> Create API key (alag proj
 ## Clips ki tadaad
 `minutes_per_clip: 2.0` => 11 min ~5-6 clips, 1 ghanta ~30 clips. 20-30 clips 11 min se nikalna mumkin nahi (30-60 sec ki clips = poori video).
 Zyada chahiye to minutes_per_clip kam karo (1.2) aur min_clip_sec 20 karo; quality aur variety kam hogi.
+
+## v5: kya naya hai
+- Har ghante sirf 1 clip post hoti hai (config `max_posts_per_run`); backlog ek ek karke nikalta hai, ek sath nahi.
+- Instagram: do baar resumable upload, phir `video_url` fallback; fail par Telegram message me file size aur har attempt ka error.
+  Fail hui posts agle din dobara try hoti hain.
+- Clipper: har clip ke liye 2nd AI pass (`refine`) jo clip ko sahi hook se shuru karta hai aur interviewer ka sawal hata deta hai;
+  clip ke andar lambi khamoshi (`jump_cuts`) kat jati hai.
+- Music: `music_lufs` (default -23) se bolne wale se kam par lekin saaf sunai deta hai; bolte waqt halka dabta hai.
+- TikTok: Buffer ke zariye (neeche).
+
+## TikTok via Buffer (free plan)
+1. buffer.com par free account banao, **TikTok account connect** karo (Channels -> Connect).
+2. publish.buffer.com/settings/api -> API key banao. **Scopes me assets:write, assets:read aur posts wale sab tick karo**
+   (assets:write ke baghair upload 403 deta hai).
+3. PC par check: `python tools_buffer_ids.py BUFFER_API_KEY`. Output me `"service": "tiktok"` wala channel dikhna chahiye.
+4. GitHub secret: `BUFFER_API_KEY` (optional: `BUFFER_ORG_ID`, `BUFFER_TIKTOK_CHANNEL_ID`; na doge to khud dhoondh leta hai).
+5. config.yaml me `platforms.tiktok: true`.
+Buffer clip apne server par upload karta hai, aur tumhare US slot (ya kam az kam 3 min baad) par TikTok par bhejta hai.
+Dhyan: Buffer me agar TikTok channel "reminders" par set ho to wo notification bhejta hai, khud post nahi karta.
+
+## Kali / Linux par pip error
+Kali "externally managed" kehta hai. Virtual env banao:
+  cd ~/Downloads/Clipping-Factory        (jahan zip extract kiya)
+  python3 -m venv ~/venv
+  ~/venv/bin/pip install requests
+  ~/venv/bin/python tools_get_youtube_token.py CLIENT_ID CLIENT_SECRET

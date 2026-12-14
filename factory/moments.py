@@ -6,6 +6,7 @@ Pick up to {n} of the best moments: emotional, funny, shocking, controversial, s
 Rules:
 - Each clip must be {lo}-{hi} seconds long, make sense on its own, open with a strong hook, end on a complete thought.
 - Clips must not overlap. Spread the picks across the WHOLE video, not just the beginning.
+- Prefer moments where ONE person is speaking powerfully. Do NOT start a clip on the interviewer/host asking a question.
 - Quality over quantity: if fewer than {n} moments are genuinely good, return fewer.
 - Return ONLY a JSON array. Each item:
   {{"start": seconds, "end": seconds, "score": 1-10 (how viral it could be),
@@ -85,6 +86,62 @@ def _snap(c, segs, lo, hi):
     return st, en
 
 
+
+REFINE_PROMPT = """You are editing ONE viral short from a long interview/podcast for a US audience.
+Below is the transcript around a candidate clip with times in seconds (each line starts with the time of its first word).
+Candidate: start={s:.1f}, end={e:.1f}.
+Choose the FINAL start and end so that:
+1. The clip opens on the speaker's strongest, most attention-grabbing line (a cold open). Cut away any interviewer/host
+   question, setup, greeting or filler before it. Keep a question ONLY if the answer is meaningless without it, and then
+   keep just the shortest part of the question that is needed.
+2. It ends right after the punchline / payoff / emotional peak (no trailing small talk, no next question).
+3. Final length is 15-60 seconds.
+4. If there is no real hook or payoff, set "keep" to false.
+Use times that appear in the transcript. Return ONLY JSON: {{"start": seconds, "end": seconds, "keep": true}}
+
+TRANSCRIPT:
+{t}
+"""
+
+
+def _window_text(segments, lo, hi):
+    words = [w for sg in segments for w in sg["words"] if w["e"] >= lo and w["s"] <= hi]
+    lines = []
+    for i in range(0, len(words), 7):
+        chunk = words[i:i + 7]
+        lines.append(f"[{chunk[0]['s']:.1f}] " + " ".join(x["w"] for x in chunk))
+    return "\n".join(lines), words
+
+
+def _refine(c, segments, cfg):
+    text, words = _window_text(segments, c["start"] - 30, c["end"] + 15)
+    if not words:
+        return c
+    try:
+        r = _parse_obj(_call(cfg, REFINE_PROMPT.format(s=c["start"], e=c["end"], t=text)))
+    except Exception as ex:
+        print("refine skip:", str(ex)[:120])
+        return c
+    if not r.get("keep", True):
+        return None
+    try:
+        st = min(words, key=lambda w: abs(w["s"] - float(r["start"])))["s"]
+        en = min(words, key=lambda w: abs(w["e"] - float(r["end"])))["e"]
+    except (KeyError, ValueError, TypeError):
+        return c
+    if not (15 <= en - st <= cfg["max_clip_sec"] + 5):
+        return c
+    c = dict(c)
+    c["start"], c["end"] = st, en
+    return c
+
+
+def _parse_obj(text):
+    text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+    d = json.loads(text)
+    return d[0] if isinstance(d, list) and d else d
+
+
 def pick(segments, cfg, video_name=""):
     lo, hi = cfg["min_clip_sec"], cfg["max_clip_sec"]
     transcript = "\n".join(f"[{s['start']:.1f}] {s['text']}" for s in segments)
@@ -107,4 +164,12 @@ def pick(segments, cfg, video_name=""):
                       "hook": str(c.get("hook") or c.get("title", ""))[:80],
                       "description": str(c.get("description", "")),
                       "hashtags": [str(h).lstrip("#").replace(" ", "") for h in c.get("hashtags", [])][:8]})
+    if cfg.get("refine", True):
+        out = []
+        for c in clips:
+            time.sleep(3)
+            r = _refine(c, segments, cfg)
+            if r and not any(r["start"] < k["end"] and r["end"] > k["start"] for k in out):
+                out.append(r)
+        clips = out
     return clips

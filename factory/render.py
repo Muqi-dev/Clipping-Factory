@@ -138,17 +138,53 @@ def _track_faces(path, W0, H0):
     return _smooth(cx, FPS * 1.2), _smooth(cy, FPS * 1.2)
 
 
+
+def _keep_ranges(rel, dur, cfg):
+    """Bolne wale hisse rakho, lambi khamoshi (pause) kaat do. Words ke times bhi nayi timeline par shift."""
+    if not rel or not cfg.get("jump_cuts", True):
+        return [(0.0, dur)], rel
+    pause, pin, pout = cfg.get("pause_cut_sec", 0.55), 0.10, 0.22
+    ranges, a = [], max(0.0, rel[0]["s"] - pin)
+    for prev, w in zip(rel, rel[1:]):
+        if w["s"] - prev["e"] > pause:
+            b = min(dur, prev["e"] + pout)
+            ranges.append((a, b))
+            a = max(b, w["s"] - pin)
+    ranges.append((a, min(dur, rel[-1]["e"] + pout)))
+    if len(ranges) > 25:
+        ranges = [(ranges[0][0], ranges[-1][1])]
+    # har range ki lambai ka cumulative offset words par lagao
+    out, acc = [], 0.0
+    for ra, rb in ranges:
+        for w in rel:
+            if ra - 0.01 <= w["s"] <= rb + 0.01:
+                out.append({"w": w["w"], "s": w["s"] - ra + acc, "e": min(w["e"], rb) - ra + acc})
+        acc += rb - ra
+    return ranges, out
+
+
 def render_clip(src, start, end, words, out_path, cfg, workdir, hook=""):
     OW, OH = cfg["out_w"], cfg["out_h"]
     dur = end - start
     tmp = os.path.join(workdir, "cut.mp4")
     ass = "captions.ass"
-    # 1) accurate cut, constant 30fps (audio/video sync ke liye)
-    subprocess.run(["ffmpeg", "-y", "-ss", f"{start:.3f}", "-i", src, "-t", f"{dur:.3f}", "-r", str(FPS),
-                    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-c:a", "aac", tmp],
-                   check=True, capture_output=True)
-    rel = [{"w": w["w"], "s": w["s"] - start, "e": w["e"] - start}
-           for w in words if w["s"] >= start - 0.05 and w["e"] <= end + 0.05]
+    rel_abs = [{"w": w["w"], "s": w["s"] - start, "e": w["e"] - start}
+               for w in words if w["s"] >= start - 0.05 and w["e"] <= end + 0.05]
+    ranges, rel = _keep_ranges(rel_abs, dur, cfg)
+    # 1) accurate cut (+ pause trimming), constant 30fps (audio/video sync ke liye)
+    if len(ranges) == 1:
+        a, b = ranges[0]
+        cut = ["ffmpeg", "-y", "-ss", f"{start + a:.3f}", "-i", src, "-t", f"{b - a:.3f}", "-r", str(FPS),
+               "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-c:a", "aac", tmp]
+    else:
+        expr = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in ranges)
+        cut = ["ffmpeg", "-y", "-ss", f"{start:.3f}", "-i", src, "-t", f"{dur:.3f}",
+               "-vf", f"fps={FPS},select='{expr}',setpts=N/FRAME_RATE/TB",
+               "-af", f"aselect='{expr}',asetpts=N/SR/TB",
+               "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-c:a", "aac", tmp]
+    r = subprocess.run(cut, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError("cut fail: " + r.stderr[-400:])
     build_ass(rel, OW, OH, os.path.join(workdir, ass), cfg.get("style", {}), hook)
 
     cap = cv2.VideoCapture(tmp)
@@ -166,9 +202,12 @@ def render_clip(src, start, end, words, out_path, cfg, workdir, hook=""):
            "-i", "cut.mp4"]
     if music:
         cmd += ["-stream_loop", "-1", "-i", music]
-        fc = (f"[0:v]ass={ass}[v];[1:a]asplit=2[sc][sp];[2:a]volume={cfg.get('music_volume', 0.22)}[m];"
-              "[m][sc]sidechaincompress=threshold=0.02:ratio=6:attack=20:release=400[md];"
-              "[sp][md]amix=inputs=2:duration=first:normalize=0[a]")
+        gap = cfg.get("music_lufs", -23)
+        fc = (f"[0:v]ass={ass}[v];"
+              "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,asplit=2[sc][sp];"
+              f"[2:a]loudnorm=I={gap}:TP=-3:LRA=7,aresample=44100[m];"
+              f"[m][sc]sidechaincompress=threshold=0.05:ratio={cfg.get('music_duck_ratio', 2.5)}:attack=15:release=300[md];"
+              "[sp][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]")
         cmd += ["-filter_complex", fc, "-map", "[v]", "-map", "[a]"]
     else:
         cmd += ["-map", "0:v", "-map", "1:a?", "-vf", f"ass={ass}"]
