@@ -97,8 +97,9 @@
    "facebook": "1725845069173385"
   },
   "tries": {
-   "instagram": 2
-  }
+   "instagram": 3
+  },
+  "asset_deleted": true
  },
  "c396d8fa39f.mp4": {
   "done": {
@@ -110,10 +111,20 @@
  },
  "c9770f08073.mp4": {
   "done": {
-   "facebook": "1545163934314093"
+   "facebook": "1545163934314093",
+   "instagram": "17917472175570057"
   },
   "tries": {
    "instagram": 1
-  }
+  },
+  "asset_deleted": true
+ },
+ "c6a831ae880.mp4": {
+  "done": {
+   "facebook": "2327560987825114",
+   "instagram": "18116889121887835"
+  },
+  "tries": {},
+  "asset_deleted": true
  }
 }
