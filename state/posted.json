@@ -4,24 +4,28 @@
    "facebook": "2560598341102739"
   },
   "tries": {
-   "instagram": 2
-  }
+   "instagram": 3
+  },
+  "asset_deleted": true
  },
  "c959126ce47.mp4": {
   "done": {
    "facebook": "1906966057140132"
   },
   "tries": {
-   "instagram": 2
-  }
+   "instagram": 3
+  },
+  "asset_deleted": true
  },
  "c35eafeb223.mp4": {
   "done": {
-   "facebook": "1188339500279709"
+   "facebook": "1188339500279709",
+   "instagram": "18120181324837842"
   },
   "tries": {
    "instagram": 2
-  }
+  },
+  "asset_deleted": true
  },
  "ce59144ee56.mp4": {
   "done": {
@@ -33,19 +37,23 @@
  },
  "c368b46a440.mp4": {
   "done": {
-   "facebook": "1161940593090498"
+   "facebook": "1161940593090498",
+   "instagram": "18112755419211284"
   },
   "tries": {
    "instagram": 2
-  }
+  },
+  "asset_deleted": true
  },
  "cb2ffd53c90.mp4": {
   "done": {
-   "facebook": "1188627416990280"
+   "facebook": "1188627416990280",
+   "instagram": "18173541658415947"
   },
   "tries": {
    "instagram": 2
-  }
+  },
+  "asset_deleted": true
  },
  "c79f3cb2996.mp4": {
   "done": {
@@ -67,23 +75,42 @@
  },
  "c99c7dd6300.mp4": {
   "done": {
-   "facebook": "1152977540874936"
+   "facebook": "1152977540874936",
+   "instagram": "17923100391517031"
   },
   "tries": {
    "instagram": 2
-  }
+  },
+  "asset_deleted": true
  },
  "cb128620e4c.mp4": {
   "done": {
    "facebook": "1724714326055322"
   },
   "tries": {
-   "instagram": 2
-  }
+   "instagram": 3
+  },
+  "asset_deleted": true
  },
  "c55b9da7198.mp4": {
   "done": {
    "facebook": "1725845069173385"
+  },
+  "tries": {
+   "instagram": 2
+  }
+ },
+ "c396d8fa39f.mp4": {
+  "done": {
+   "facebook": "997059113131835",
+   "instagram": "18291237754293810"
+  },
+  "tries": {},
+  "asset_deleted": true
+ },
+ "c9770f08073.mp4": {
+  "done": {
+   "facebook": "1545163934314093"
   },
   "tries": {
    "instagram": 1
