@@ -5,7 +5,9 @@
    "instagram": "18086147930345194",
    "tiktok": "6b208280f00666398b95efd2"
   },
-  "tries": {},
+  "tries": {
+   "youtube": 1
+  },
   "asset_deleted": true,
   "tries_date": "2026-12-15"
  },
@@ -15,7 +17,9 @@
    "instagram": "18028527329708557",
    "tiktok": "6b20863148a3319c55084fb3"
   },
-  "tries": {},
+  "tries": {
+   "youtube": 1
+  },
   "asset_deleted": true,
   "tries_date": "2026-12-15"
  },
@@ -25,7 +29,9 @@
    "instagram": "18120181324837842",
    "tiktok": "6b20aa53ac21d036a8d24415"
   },
-  "tries": {},
+  "tries": {
+   "youtube": 1
+  },
   "asset_deleted": true,
   "tries_date": "2026-12-15"
  },
@@ -35,19 +41,23 @@
    "instagram": "18223665751358834",
    "tiktok": "6b20c4a4116c75075ce1becc"
   },
-  "tries": {},
+  "tries": {
+   "youtube": 1
+  },
   "asset_deleted": true,
   "tries_date": "2026-12-15"
  },
  "c368b46a440.mp4": {
   "done": {
    "facebook": "1161940593090498",
-   "instagram": "18112755419211284"
+   "instagram": "18112755419211284",
+   "tiktok": "6b21547378173da2d33bbe5e"
   },
   "tries": {
-   "instagram": 2
+   "youtube": 1
   },
-  "asset_deleted": true
+  "asset_deleted": true,
+  "tries_date": "2026-12-15"
  },
  "cb2ffd53c90.mp4": {
   "done": {
