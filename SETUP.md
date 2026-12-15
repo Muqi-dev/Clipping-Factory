@@ -100,3 +100,15 @@ Kali "externally managed" kehta hai. Virtual env banao:
   python3 -m venv ~/venv
   ~/venv/bin/pip install requests
   ~/venv/bin/python tools_get_youtube_token.py CLIENT_ID CLIENT_SECRET
+
+## YouTube token: manual tareeqa (OAuth Playground) — script ki zaroorat nahi
+Web application client bilkul theek hai (redirect URI: https://developers.google.com/oauthplayground).
+1. Google Cloud -> Google Auth Platform -> **Branding**: App name, User support email, Developer contact email,
+   Application home page, Privacy policy link bharo -> Save. (docs/ folder GitHub Pages par daal kar links bana sakte ho.)
+2. **Audience** -> Publish app -> In production -> Confirm.
+3. developers.google.com/oauthplayground -> gear: Use your own OAuth credentials, Access type = Offline, Client ID/Secret paste.
+4. Scope box: https://www.googleapis.com/auth/youtube.upload -> Authorize APIs -> apna Google account / channel chuno
+   -> "not verified" par Advanced -> Continue -> Allow.
+5. Exchange authorization code for tokens -> **Refresh token** copy -> GitHub secret YT_REFRESH_TOKEN
+   (saath me YT_CLIENT_ID, YT_CLIENT_SECRET).
+Agar "Access blocked / access_denied" aaye: app abhi Testing me hai. Audience -> Test users -> apni Gmail add karo, ya Publish karo.
