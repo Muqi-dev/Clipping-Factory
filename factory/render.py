@@ -202,17 +202,19 @@ def render_clip(src, start, end, words, out_path, cfg, workdir, hook=""):
            "-i", "cut.mp4"]
     if music:
         cmd += ["-stream_loop", "-1", "-i", music]
-        gap = cfg.get("music_lufs", -23)
+        gap = cfg.get("music_lufs", -22)
+        spk = cfg.get("speech_lufs", -14)
         fc = (f"[0:v]ass={ass}[v];"
-              "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,asplit=2[sc][sp];"
+              f"[1:a]loudnorm=I={spk}:TP=-1.5:LRA=11,aresample=44100,asplit=2[sc][sp];"
               f"[2:a]loudnorm=I={gap}:TP=-3:LRA=7,aresample=44100[m];"
               f"[m][sc]sidechaincompress=threshold=0.05:ratio={cfg.get('music_duck_ratio', 2.5)}:attack=15:release=300[md];"
               "[sp][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]")
         cmd += ["-filter_complex", fc, "-map", "[v]", "-map", "[a]"]
     else:
-        cmd += ["-map", "0:v", "-map", "1:a?", "-vf", f"ass={ass}"]
+        cmd += ["-map", "0:v", "-map", "1:a?", "-vf", f"ass={ass}",
+                "-af", f"loudnorm=I={cfg.get('speech_lufs', -14)}:TP=-1.5:LRA=11,aresample=44100"]
     cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-maxrate", "5M", "-bufsize", "10M",
-            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-shortest",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", "-shortest",
             os.path.abspath(out_path)]
     logf = open(os.path.join(workdir, "ffmpeg.log"), "wb")
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=logf, cwd=workdir)
