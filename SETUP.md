@@ -112,3 +112,11 @@ Web application client bilkul theek hai (redirect URI: https://developers.google
 5. Exchange authorization code for tokens -> **Refresh token** copy -> GitHub secret YT_REFRESH_TOKEN
    (saath me YT_CLIENT_ID, YT_CLIENT_SECRET).
 Agar "Access blocked / access_denied" aaye: app abhi Testing me hai. Audience -> Test users -> apni Gmail add karo, ya Publish karo.
+
+## v6 (is chat ke fixes)
+- A/V sync: pause-cut ab frame-snapped trim/concat se hota hai (pehle audio dheere dheere aage/peeche hota tha; test me confirm hua).
+- Speaker focus: chehra (YuNet, na mile to Haar), wide shot me poora insaan (HOG); do log hon to jis ka munh zyada hil raha ho; chhota chehra ho to us par zoom.
+- Look: zyada bold captions, halka colour grade + sharpness, neeche progress bar (config `style:`).
+- Poster: duplicate file names ka bug fix (naye clips ke naam unique), Telegram par har post ki report (kahan OK, kahan fail + link),
+  aur agar YouTube/TikTok ka secret nahi mila to wo bhi report me likha aata hai.
+- YouTube tab chalega jab teeno secrets hon: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN.

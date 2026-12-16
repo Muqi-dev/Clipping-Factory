@@ -3,6 +3,9 @@ from factory import schedule, platforms, publish
 
 POSTED = "state/posted.json"
 DL = "/tmp/clips"
+SECRETS = {"youtube": "YT_REFRESH_TOKEN", "facebook": "FB_PAGE_ID + META_PAGE_TOKEN",
+           "instagram": "IG_USER_ID + META_PAGE_TOKEN", "tiktok": "BUFFER_API_KEY"}
+LABEL = {"youtube": "YouTube", "facebook": "Facebook", "instagram": "Instagram", "tiktok": "TikTok"}
 
 
 def load_posted():
@@ -15,16 +18,17 @@ def save_posted(p):
 
 
 def enabled(cfg):
-    on, pf = [], cfg.get("platforms", {})
-    if pf.get("youtube") and os.environ.get("YT_REFRESH_TOKEN"):
-        on.append("youtube")
-    if pf.get("facebook") and os.environ.get("FB_PAGE_ID") and os.environ.get("META_PAGE_TOKEN"):
-        on.append("facebook")
-    if pf.get("instagram") and os.environ.get("IG_USER_ID") and os.environ.get("META_PAGE_TOKEN"):
-        on.append("instagram")
-    if pf.get("tiktok") and os.environ.get("BUFFER_API_KEY"):
-        on.append("tiktok")
-    return on
+    on, missing, pf = [], [], cfg.get("platforms", {})
+    have = {
+        "youtube": bool(os.environ.get("YT_REFRESH_TOKEN") and os.environ.get("YT_CLIENT_ID") and os.environ.get("YT_CLIENT_SECRET")),
+        "facebook": bool(os.environ.get("FB_PAGE_ID") and os.environ.get("META_PAGE_TOKEN")),
+        "instagram": bool(os.environ.get("IG_USER_ID") and os.environ.get("META_PAGE_TOKEN")),
+        "tiktok": bool(os.environ.get("BUFFER_API_KEY")),
+    }
+    for p in ("youtube", "facebook", "instagram", "tiktok"):
+        if pf.get(p):
+            (on if have[p] else missing).append(p)
+    return on, missing
 
 
 def gh(*args):
@@ -44,20 +48,31 @@ def post_one(p, path, clip, it, cfg):
 
 def main():
     cfg = yaml.safe_load(open("config.yaml"))
-    plats = enabled(cfg)
-    items = schedule.load()
-    posted = {k: v for k, v in load_posted().items() if any(i["file"] == k for i in items)}
+    plats, missing = enabled(cfg)
+    items = sorted(schedule.load(), key=lambda i: i["due"])
+    # same file ke duplicate entries: sirf aakhri "live", purani superseded; har entry ka alag record key
+    seen = {}
+    for it in items:
+        seen.setdefault(it["file"], []).append(it)
+    for f, lst in seen.items():
+        for i, it in enumerate(lst):
+            it["_key"] = f if i == 0 else f"{f}#{i}"
+            it["_superseded"] = i < len(lst) - 1
+    keys = {i["_key"] for i in items}
+    posted = {k: v for k, v in load_posted().items() if k in keys}
     nowdt = datetime.datetime.now(datetime.timezone.utc)
     now, today = nowdt.strftime(schedule.FMT), nowdt.strftime("%Y-%m-%d")
     os.makedirs(DL, exist_ok=True)
     errors, clips_posted = 0, 0
     limit = cfg.get("max_posts_per_run", 1)
-    print("Platforms:", plats, "| now:", now, "| limit/run:", limit)
-    for it in sorted(items, key=lambda i: i["due"]):
+    print("Platforms:", plats, "| secret missing for:", [f"{m} ({SECRETS[m]})" for m in missing], "| now:", now)
+    for it in items:
         if it["due"] > now or clips_posted >= limit:
             break
-        rec = posted.setdefault(it["file"], {"done": {}, "tries": {}})
-        if rec.get("tries_date") != today:          # har din failed platforms ko dobara mauqa
+        if it["_superseded"]:
+            continue
+        rec = posted.setdefault(it["_key"], {"done": {}, "tries": {}})
+        if rec.get("tries_date") != today:
             rec["tries"], rec["tries_date"] = {}, today
         pending = [p for p in plats if p not in rec["done"] and rec["tries"].get(p, 0) < 3]
         if not pending:
@@ -67,7 +82,7 @@ def main():
             gh("release", "download", "queue", "-p", it["file"], "-D", DL, "--clobber")
         clip = {"title": it["title"], "description": it["description"], "hashtags": it["hashtags"],
                 "credit": it.get("credit", ""), "file": it["file"]}
-        ok_any = False
+        errs, ok_any = {}, False
         for p in pending:
             try:
                 rec["done"][p] = str(post_one(p, path, clip, it, cfg))
@@ -76,19 +91,31 @@ def main():
             except Exception as ex:
                 errors += 1
                 rec["tries"][p] = rec["tries"].get(p, 0) + 1
+                errs[p] = str(ex)[:350]
                 traceback.print_exc()
-                publish.send_text(f"Post fail [{p}] {it['title']}: {str(ex)[:600]}")
             save_posted(posted)
+        # ---- Telegram status report: kahan post hui, kahan nahi ----
+        lines = [("OK " if not errs else "PARTIAL " if ok_any else "FAILED ") + it["title"]]
+        for p in plats:
+            if p in rec["done"]:
+                lines.append(f"  [OK]   {LABEL[p]}: {platforms.link_for(p, rec['done'][p])}")
+            elif p in errs:
+                lines.append(f"  [FAIL] {LABEL[p]} (try {rec['tries'][p]}/3): {errs[p]}")
+            else:
+                lines.append(f"  [WAIT] {LABEL[p]}: aaj ki tries khatam, kal dobara")
+        for m in missing:
+            lines.append(f"  [SKIP] {LABEL[m]}: secret nahi mila ({SECRETS[m]})")
+        publish.send_text("\n".join(lines))
         if ok_any:
             clips_posted += 1
         if plats and all(p in rec["done"] for p in plats) and not rec.get("asset_deleted"):
-            try:
-                gh("release", "delete-asset", "queue", it["file"], "-y")
-                rec["asset_deleted"] = True
-            except Exception as ex:
-                print("asset delete fail:", ex)
+            if not any(o["file"] == it["file"] and o is not it and not o["_superseded"] for o in items):
+                try:
+                    gh("release", "delete-asset", "queue", it["file"], "-y")
+                    rec["asset_deleted"] = True
+                except Exception as ex:
+                    print("asset delete fail:", ex)
     save_posted(posted)
-    # schedule me na rahi purani files release se hata do
     try:
         names = gh("release", "view", "queue", "--json", "assets", "-q", ".assets[].name").split()
         keep = {i["file"] for i in items}

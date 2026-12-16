@@ -113,7 +113,8 @@ def main():
                 c["credit"] = it["creator"]
                 out = os.path.join(WORK, f"clip_{plan['next'] + 1}.mp4")
                 render.render_clip(src, c["start"], c["end"], c["words"], out, cfg, WORK, c.get("hook") or c["title"])
-                name = "c" + hashlib.sha1(f"{it['id']}-{plan['next']}".encode()).hexdigest()[:10] + ".mp4"
+                stamp = datetime.datetime.utcnow().isoformat()
+                name = "c" + hashlib.sha1(f"{it['id']}-{plan['next']}-{stamp}".encode()).hexdigest()[:12] + ".mp4"
                 upload_asset(out, name)
                 due = schedule.assign(cfg, sched, 1)[0]
                 sched.append({"file": name, "due": due, "title": c["title"], "description": c["description"],

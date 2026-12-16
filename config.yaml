@@ -43,11 +43,11 @@ min_score: 6                       # AI ke 1-10 viral score se kam wali clips dr
 # ---- look & feel ----
 style:
   font: "Montserrat"
-  font_size: 84
+  font_size: 92
   text_color: "#FFFFFF"
   highlight_color: "#FFE600"       # bolta hua word
   outline_color: "#000000"
-  outline: 6
+  outline: 8
   caption_margin_bottom: 520       # captions neeche se kitni unchai par
   words_per_line: 3
   pop_animation: true              # bolte word par halka pop
@@ -55,11 +55,13 @@ style:
   hook_seconds: 3.0
   hook_font_size: 72
   hook_margin_top: 330
+  progress_bar: true               # neeche patli bar jo clip ke sath bharti hai
+  grade: true                      # halka colour/contrast + sharpness
 
 max_posts_per_run: 1               # har ghante sirf 1 clip (sab platforms par), peeche ka backlog ek ek karke
 refine: true                       # har clip ke liye 2nd AI pass: sahi hook se shuru, interviewer ka sawal hataya
 jump_cuts: true                    # clip ke andar lambi khamoshi kaat do
 pause_cut_sec: 0.55
-music_lufs: -20                    # music kitni unchi (bolne wale ki awaaz -16 par fix); -27 = dheema, -20 = zyada
+music_lufs: -22                    # music kitni unchi (bolne wale ki awaaz -16 par fix); -27 = dheema, -20 = zyada
 speech_lufs: -14                   # bolne wali awaaz ki unchai (-14 = social media standard, -16 = thori dheemi)
-music_duck_ratio: 1.5              # bolte waqt music kitna dabe (1 = bilkul nahi)
+music_duck_ratio: 2.5              # bolte waqt music kitna dabe (1 = bilkul nahi)

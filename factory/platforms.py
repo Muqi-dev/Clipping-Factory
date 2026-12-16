@@ -167,3 +167,20 @@ def tiktok(path, clip, due=None):
     if not res.get("post"):
         raise RuntimeError("Buffer: " + str(res.get("message", res)))
     return res["post"]["id"]
+
+
+def link_for(platform, post_id):
+    """Post ka link (best effort)."""
+    try:
+        if platform == "youtube":
+            return f"https://youtu.be/{post_id}"
+        if platform == "facebook":
+            return f"https://www.facebook.com/reel/{post_id}"
+        if platform == "instagram":
+            r = requests.get(f"{GRAPH}/{post_id}", params={"fields": "permalink", "access_token": os.environ["META_PAGE_TOKEN"]}, timeout=30)
+            return r.json().get("permalink", f"id {post_id}")
+        if platform == "tiktok":
+            return f"Buffer queue me (post {post_id})"
+    except Exception:
+        pass
+    return f"id {post_id}"
