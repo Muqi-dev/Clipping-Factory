@@ -62,6 +62,6 @@ max_posts_per_run: 1               # har ghante sirf 1 clip (sab platforms par),
 refine: true                       # har clip ke liye 2nd AI pass: sahi hook se shuru, interviewer ka sawal hataya
 jump_cuts: true                    # clip ke andar lambi khamoshi kaat do
 pause_cut_sec: 0.55
-music_lufs: -22                    # music kitni unchi (bolne wale ki awaaz -16 par fix); -27 = dheema, -20 = zyada
-speech_lufs: -14                   # bolne wali awaaz ki unchai (-14 = social media standard, -16 = thori dheemi)
-music_duck_ratio: 2.5              # bolte waqt music kitna dabe (1 = bilkul nahi)
+music_lufs: -20                    # music kitni unchi (bolne wale ki awaaz -16 par fix); -27 = dheema, -20 = zyada
+speech_lufs: -15                   # bolne wali awaaz ki unchai (-14 = social media standard, -16 = thori dheemi)
+music_duck_ratio: 1.5              # bolte waqt music kitna dabe (1 = bilkul nahi)
