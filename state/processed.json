@@ -9,12 +9,18 @@
    "name": "IShowSpeed - Podcast Ep 1.mp4",
    "clips": 33,
    "date": "2026-12-15"
+  },
+  "drive:1BgCoRgTZKqRcf4_PdKxfLQVsArCpnF21": {
+   "name": "OpenAI CEO on Where AI Takes Us Next.mp4",
+   "clips": 21,
+   "date": "2026-12-17"
   }
  },
  "daily": {
   "2026-12-15": 10,
-  "2026-12-16": 10
+  "2026-12-16": 10,
+  "2026-12-17": 10
  },
  "fails": {},
- "fails_date": "2026-12-16"
+ "fails_date": "2026-12-17"
 }
