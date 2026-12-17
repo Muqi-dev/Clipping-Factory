@@ -157,11 +157,13 @@
   "done": {
    "facebook": "1484551427146989",
    "instagram": "17959792665345408",
-   "tiktok": "6b2403194185d867b42ba868"
+   "tiktok": "6b2403194185d867b42ba868",
+   "youtube": "8pbpoEt-ypk"
   },
   "tries": {
    "youtube": 1
   },
-  "tries_date": "2026-12-17"
+  "tries_date": "2026-12-17",
+  "asset_deleted": true
  }
 }
