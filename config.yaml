@@ -68,8 +68,8 @@ refine: true                       # har clip ke liye 2nd AI pass: sahi hook se 
 jump_cuts: true                    # clip ke andar lambi khamoshi kaat do
 pause_cut_sec: 0.55
 music_lufs: -18                    # TUMHARI value. Mere hisab se -21 behtar (bolne wale se ~7 dB neeche)
-speech_lufs: -17                   # TUMHARI value. -14 social media ka standard
-music_duck_ratio: 1.1              # TUMHARI value (1.1 = lagbhag ducking nahi). Mere hisab se 2.5-3
+speech_lufs: -16                   # TUMHARI value. -14 social media ka standard
+music_duck_ratio: 1.5              # TUMHARI value (1.1 = lagbhag ducking nahi). Mere hisab se 2.5-3
 
 # ---- layout aur livestreams ----
 layout: auto                       # auto = close-up speaker ho to full-height crop, wide/IRL/task ho to split (upar scene, neeche speaker/task close-up); ya speaker / split
