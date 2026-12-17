@@ -234,6 +234,8 @@ def _track_faces(path, W0, H0, irl=False):
     cap = cv2.VideoCapture(path)
     step = max(1, FPS // 3)
     idx, samples, tracks, cur = 0, [], [], None
+    live_n, multi_n = 0, 0
+    cw_ref = min(H0, W0 * 16 / 9) * 9 / 16
     while True:
         ok, f = cap.read()
         if not ok:
@@ -254,6 +256,10 @@ def _track_faces(path, W0, H0, irl=False):
             tracks = [t for t in tracks if idx - t["last"] < FPS * 3]
             live = [t for t in tracks if t["seen"]]
             if live:
+                live_n += 1
+                big = [t for t in live if t["kind"] == "face" and t["h"] > 0.06 * H0]
+                if len(big) >= 2 and max(t["x"] for t in big) - min(t["x"] for t in big) > 0.55 * cw_ref:
+                    multi_n += 1
                 top = max(live, key=lambda t: (t["ema"], t["h"]))
                 if cur is None or cur not in live or (top is not cur and top["ema"] > 1.3 * cur["ema"] + 0.5):
                     cur = top
@@ -263,13 +269,13 @@ def _track_faces(path, W0, H0, irl=False):
     total = max(idx, 1)
     if not samples:
         print("WARNING: koi chehra/insaan nahi mila, center crop")
-        return np.full(total, W0 / 2), np.full(total, H0 / 2), np.full(total, 0.0)
+        return np.full(total, W0 / 2), np.full(total, H0 / 2), np.full(total, 0.0), 0.0
     xi = [p[0] for p in samples]
     fr = np.arange(total)
     cx = _smooth(np.interp(fr, xi, [p[1] for p in samples]), FPS * 0.7)
     cy = _smooth(np.interp(fr, xi, [p[2] for p in samples]), FPS * 0.7)
     fh = _smooth(np.interp(fr, xi, [p[3] for p in samples]), FPS * 0.7)
-    return cx, cy, fh
+    return cx, cy, fh, multi_n / max(live_n, 1)
 
 
 def _keep_ranges(rel, dur, cfg):
@@ -315,11 +321,92 @@ def _cut_cmd(src, start, dur, ranges, tmp):
             "-filter_complex", ";".join(g), "-map", "[v]", "-map", "[a]"] + enc
 
 
+EMOJI_FONTS = ["/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", "/usr/share/fonts/noto/NotoColorEmoji.ttf",
+               "/usr/share/fonts/truetype/noto-color-emoji/NotoColorEmoji.ttf"]
+_emoji_cache = {}
+
+
+def _emoji_img(ch, size=170):
+    """Emoji ko RGBA image banao (Noto Color Emoji + Pillow). Na bane to None (emoji chhod do)."""
+    key = (ch, size)
+    if key in _emoji_cache:
+        return _emoji_cache[key]
+    img = None
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        path = next((p for p in EMOJI_FONTS if os.path.exists(p)), None)
+        if path:
+            font = ImageFont.truetype(path, 109)
+            im = Image.new("RGBA", (180, 150), (0, 0, 0, 0))
+            ImageDraw.Draw(im).text((10, 5), ch, font=font, embedded_color=True)
+            box = im.getbbox()
+            if box:
+                im = im.crop(box)
+                im = im.resize((size, max(1, int(size * im.height / im.width))), Image.LANCZOS)
+                img = np.array(im)
+    except Exception as ex:
+        print("emoji render skip:", str(ex)[:120])
+    _emoji_cache[key] = img
+    return img
+
+
+def _map_time(t, ranges):
+    acc = 0.0
+    for ra, rb in ranges:
+        if ra - 0.01 <= t <= rb + 0.01:
+            return t - ra + acc
+        acc += rb - ra
+    return None
+
+
+def _emoji_events(emojis, ranges, start, end, total):
+    ev, last = [], -9.0
+    for e in sorted(emojis or [], key=lambda x: x.get("at", 0)):
+        try:
+            t_abs = float(e["at"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if not (start <= t_abs <= end):
+            continue
+        t = _map_time(t_abs - start, ranges)
+        if t is None or t - last < 1.4 or t > total - 0.3:
+            continue
+        img = _emoji_img(e["emoji"])
+        if img is None:
+            continue
+        ev.append({"t0": t, "t1": min(t + 1.25, total), "img": img})
+        last = t
+    return ev[:5]
+
+
+def _paste_emoji(frame, img, cx, cy, age, life):
+    """Pop-in (chhota -> bada -> normal) aur akhir me halka fade."""
+    if age < 0.22:
+        sc = 0.5 + (1.15 - 0.5) * (age / 0.22)
+    elif age < 0.36:
+        sc = 1.15 - 0.15 * ((age - 0.22) / 0.14)
+    else:
+        sc = 1.0
+    alpha_mul = 1.0 if life - age > 0.2 else max(0.0, (life - age) / 0.2)
+    h, w = img.shape[:2]
+    nw, nh = max(2, int(w * sc)), max(2, int(h * sc))
+    im = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_AREA)
+    x0, y0 = int(cx - nw / 2), int(cy - nh / 2)
+    H, W = frame.shape[:2]
+    xa, ya, xb, yb = max(x0, 0), max(y0, 0), min(x0 + nw, W), min(y0 + nh, H)
+    if xb <= xa or yb <= ya:
+        return
+    sub = im[ya - y0:yb - y0, xa - x0:xb - x0]
+    a = (sub[:, :, 3:4].astype(np.float32) / 255.0) * alpha_mul
+    rgb = sub[:, :, :3][:, :, ::-1].astype(np.float32)           # RGB -> BGR
+    frame[ya:yb, xa:xb] = (frame[ya:yb, xa:xb] * (1 - a) + rgb * a).astype(np.uint8)
+
+
 def _center_track(path, W0, H0):
     cap = cv2.VideoCapture(path)
     n = max(int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), 1)
     cap.release()
-    return np.full(n, W0 / 2), np.full(n, H0 / 2), np.zeros(n)
+    return np.full(n, W0 / 2), np.full(n, H0 / 2), np.zeros(n), 0.0
 
 
 def _blur_bg(f, OW, OH):
@@ -327,16 +414,16 @@ def _blur_bg(f, OW, OH):
     return (cv2.resize(small, (OW, OH), interpolation=cv2.INTER_LINEAR) * 0.45).astype(np.uint8)
 
 
-def render_clip(src, start, end, words, out_path, cfg, workdir, hook=""):
+def render_clip(src, start, end, words, out_path, cfg, workdir, hook="", emojis=None):
     """Poora feature set; kuch bhi fail ho to safe mode (simple crop, captions, bina music/sfx/jump-cut) me dobara."""
     try:
-        return _render(src, start, end, words, out_path, cfg, workdir, hook, safe=False)
+        return _render(src, start, end, words, out_path, cfg, workdir, hook, emojis, safe=False)
     except Exception as ex:
         print("FULL render fail -> SAFE mode:", str(ex)[:400])
-        return _render(src, start, end, words, out_path, cfg, workdir, hook, safe=True)
+        return _render(src, start, end, words, out_path, cfg, workdir, hook, emojis, safe=True)
 
 
-def _render(src, start, end, words, out_path, cfg, workdir, hook, safe):
+def _render(src, start, end, words, out_path, cfg, workdir, hook, emojis, safe):
     OW, OH = cfg["out_w"], cfg["out_h"]
     style = dict(cfg.get("style", {}))
     cfg = dict(cfg)
@@ -356,23 +443,24 @@ def _render(src, start, end, words, out_path, cfg, workdir, hook, safe):
     W0, H0 = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     cap.release()
     try:
-        cx, cy, fh = _track_faces(tmp, W0, H0, irl=cfg.get("_irl", False))
+        cx, cy, fh, multi = _track_faces(tmp, W0, H0, irl=cfg.get("_irl", False))
     except Exception as ex:
         print("tracking fail, center crop:", str(ex)[:200])
-        cx, cy, fh = _center_track(tmp, W0, H0)
+        cx, cy, fh, multi = _center_track(tmp, W0, H0)
     n = len(cx)
 
     # ---- layout: close-up speaker (full-height crop) ya split (upar poora scene + neeche speaker/task close-up) ----
     want = "speaker" if safe else cfg.get("layout", "auto")
     close = float(np.mean(fh > 0.10 * H0)) if n else 0.0
-    layout = want if want in ("speaker", "split") else ("speaker" if close >= 0.5 else "split")
-    print(f"layout={layout} (close-face {close:.0%}, irl={cfg.get('_irl', False)})")
+    layout = want if want in ("speaker", "split") else ("speaker" if (close >= 0.5 and multi < 0.25) else "split")
+    print(f"layout={layout} (close-face {close:.0%}, two-people {multi:.0%}, irl={cfg.get('_irl', False)})")
 
     type_times = build_ass(rel, OW, OH, os.path.join(workdir, ass), style, hook, n / FPS, layout)
 
     base_h = min(H0, W0 * 16 / 9)
     step = np.array([1.0 if (int(i / FPS / 5) % 2 == 0) else cfg["zoom_level"] for i in range(n)])
-    z = _smooth(step, FPS * 0.4)
+    zsched = _smooth(step, FPS * 0.4)
+    z = zsched
     cw1 = base_h * 9 / 16
     zf = np.where(fh > 0, np.clip(0.20 / np.maximum(fh * 0.8 / cw1, 1e-3), 1.0, 1.8), 1.0)
     z = np.maximum(z, _smooth(zf, FPS * 0.8))
@@ -383,6 +471,9 @@ def _render(src, start, end, words, out_path, cfg, workdir, hook, safe):
     b_y = a_y + a_h + 24
     b_h = max(300, min(780, OH - b_y - 170))
     min_crop_h = 400.0
+    cap_margin = style.get("split_caption_margin_bottom", 140) if layout == "split" else style.get("caption_margin_bottom", 520)
+    emo_y = OH - cap_margin - 260
+    events = _emoji_events(emojis, ranges, start, end, n / FPS) if (style.get("emojis", True) and not safe) else []
 
     grade = "eq=contrast=1.06:saturation=1.15,unsharp=5:5:0.5:5:5:0.0," if style.get("grade", True) else ""
     music = None if safe else _pick_music()
@@ -434,7 +525,12 @@ def _render(src, start, end, words, out_path, cfg, workdir, hook, safe):
                 frame_out = cv2.resize(f[y0:y0 + int(ch), x0:x0 + int(cw)], (OW, OH), interpolation=cv2.INTER_CUBIC)
             else:
                 frame_out = _blur_bg(f, OW, OH)
-                frame_out[a_y:a_y + a_h] = cv2.resize(f, (OW, a_h), interpolation=cv2.INTER_AREA)
+                za = 1.0 + (zsched[i] - 1.0) * 0.8            # dono log dikhte rahen, halka punch-in
+                cwA, chA = W0 / za, H0 / za
+                cxA = 0.5 * (W0 / 2) + 0.5 * cx[i]
+                xA = int(np.clip(cxA - cwA / 2, 0, max(W0 - cwA, 0)))
+                yA = int(np.clip(H0 / 2 - chA / 2, 0, max(H0 - chA, 0)))
+                frame_out[a_y:a_y + a_h] = cv2.resize(f[yA:yA + int(chA), xA:xA + int(cwA)], (OW, a_h), interpolation=cv2.INTER_AREA)
                 # neeche: speaker (ya scene ka center) ka close-up
                 if fh[i] > 0:
                     chB = float(np.clip(fh[i] / 0.22, min_crop_h, H0))
@@ -449,6 +545,10 @@ def _render(src, start, end, words, out_path, cfg, workdir, hook, safe):
                 y0 = int(np.clip(cyB - chB / 2, 0, max(H0 - chB, 0)))
                 panel = cv2.resize(f[y0:y0 + int(chB), x0:x0 + int(cwB)], (OW, b_h), interpolation=cv2.INTER_CUBIC)
                 frame_out[b_y:b_y + b_h] = panel
+            t_now = i / FPS
+            for ev in events:
+                if ev["t0"] <= t_now <= ev["t1"]:
+                    _paste_emoji(frame_out, ev["img"], OW // 2, emo_y, t_now - ev["t0"], ev["t1"] - ev["t0"])
             proc.stdin.write(frame_out.tobytes())
     finally:
         cap.release()

@@ -2,20 +2,26 @@ import os, json, re, time, requests
 
 PROMPT = """You are a top short-form video editor and viral title writer (TikTok / Reels / Shorts) for a US audience.
 Below is a timestamped transcript (seconds) of a long video.
-Pick up to {n} of the best moments: emotional, funny, shocking, controversial, surprising or highly valuable.
+Pick ONLY moments that can genuinely go viral. A moment qualifies if it is one of:
+ 1. HIGH ENERGY - shouting/hype, crying-laughing, intense reaction, the peak of a wild story, big surprise.
+ 2. CONTROVERSIAL / HOT TAKE - a bold opinion people will argue about or share.
+ 3. HEART-TOUCHING real-life advice or honest emotional moment - struggle, lesson learned, vulnerability.
+Everything else (small talk, setup, explanations, plain information, jokes that need context) is NOT viral: skip it.
+It is completely fine to return only 2-4 clips for a 1-hour video, or even none. Return at most {n}.
 Rules:
 - Each clip must be {lo}-{hi} seconds long, make sense on its own, open with a strong hook, end on a complete thought.
-- Clips must not overlap. Spread the picks across the WHOLE video, not just the beginning.
+- Clips must not overlap. Spread the picks across the whole video.
 - Prefer moments where ONE person is speaking powerfully. Do NOT start a clip on the interviewer/host asking a question.
-- Quality over quantity: if fewer than {n} moments are genuinely good, return fewer.
+- score = 1-10 how likely it is to go viral. Only include clips you would score 8 or higher.
 - Return ONLY a JSON array. Each item:
-  {{"start": seconds, "end": seconds, "score": 1-10 (how viral it could be),
-    "title": "...", "hook": "...", "description": "...", "hashtags": ["5 to 8 tags without #"]}}
-- TITLE: write a fresh, scroll-stopping title for THIS specific clip based on what actually happens in it
-  (never reuse the file name). Max 70 chars. Use curiosity, emotion, a surprising detail or a question,
-  and real names when known. Examples of the style: "He Never Expected This Question About His Money",
-  "Sam Altman Admits What Scares Him Most". Must stay truthful to the clip (no fake claims).
-- HOOK: 3-8 punchy words shown on screen during the first seconds of the clip (not the same as the title).
+  {{"start": seconds, "end": seconds, "score": 8-10,
+    "title": "...", "hook": "...", "description": "...", "hashtags": ["5 to 8 tags without #"],
+    "emojis": [{{"at": seconds_inside_the_clip, "emoji": "🔥"}}]}}
+- TITLE: fresh, scroll-stopping title for THIS clip based on what happens in it (never reuse the file name). Max 70 chars.
+  Use curiosity, emotion, a surprising detail or a question, and real names when known. Must stay truthful to the clip.
+- HOOK: 3-8 punchy words shown on screen at the start (not the same as the title).
+- EMOJIS: 2-5 light, relevant emojis timed to what is being said at that moment (laugh, fire for hype, shocked face,
+  money bag for money, heart for emotional...). At most one per sentence, never the same emoji twice in a row.
 - Write everything in English (unless the video is clearly not English).
 - If the main guest/speaker/creator is identifiable (from the file name or transcript), include their NAME
   in the title naturally and as a hashtag. Never invent names.
@@ -75,6 +81,18 @@ def _call(cfg, prompt):
     raise RuntimeError("Gemini fail: " + last)
 
 
+def _emojis(c):
+    out = []
+    for e in c.get("emojis", []) or []:
+        try:
+            em = str(e["emoji"]).strip()
+            if em and len(em) <= 8:
+                out.append({"at": float(e["at"]), "emoji": em})
+        except (KeyError, ValueError, TypeError):
+            continue
+    return out[:6]
+
+
 def _parse(text):
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
     data = json.loads(text)
@@ -104,7 +122,7 @@ Choose the FINAL start and end so that:
    keep just the shortest part of the question that is needed.
 2. It ends right after the punchline / payoff / emotional peak (no trailing small talk, no next question).
 3. Final length is 15-60 seconds.
-4. If there is no real hook or payoff, set "keep" to false.
+4. Set "keep" to false unless the clip is genuinely HIGH ENERGY, a CONTROVERSIAL hot take, or emotionally powerful real-life advice.
 Use times that appear in the transcript. Return ONLY JSON: {{"start": seconds, "end": seconds, "keep": true}}
 
 TRANSCRIPT:
@@ -170,6 +188,7 @@ def pick(segments, cfg, video_name=""):
         clips.append({"start": st, "end": en, "score": c.get("score", 0),
                       "title": str(c.get("title", "Clip"))[:100],
                       "hook": str(c.get("hook") or c.get("title", ""))[:80],
+                      "emojis": _emojis(c),
                       "description": str(c.get("description", "")),
                       "hashtags": [str(h).lstrip("#").replace(" ", "") for h in c.get("hashtags", [])][:8]})
     if cfg.get("refine", True):

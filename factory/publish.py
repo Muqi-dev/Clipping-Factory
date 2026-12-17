@@ -50,3 +50,23 @@ def send_video(path, clip):
             print("Telegram video fail:", r.status_code, r.text[:200])
     except Exception as ex:
         print("Telegram video error:", ex)
+
+
+def send_clip_report(path, caption):
+    """Post hui clip ki video + status caption Telegram par. Caption lamba ho to alag text bhi bhejo."""
+    short = caption if len(caption) <= 1000 else caption[:990] + "\n..."
+    try:
+        if os.path.getsize(path) > 49 * 1024 * 1024:
+            send_text(caption)
+            return
+        with open(path, "rb") as f:
+            r = requests.post(_api("sendVideo"), data={"chat_id": _cfg()[1], "caption": short, "supports_streaming": "true",
+                                                       "width": 1080, "height": 1920}, files={"video": f}, timeout=900)
+        if r.status_code != 200:
+            print("Telegram report video fail:", r.status_code, r.text[:200])
+            send_text(caption)
+        elif len(caption) > 1000:
+            send_text(caption)
+    except Exception as ex:
+        print("Telegram report error:", ex)
+        send_text(caption)

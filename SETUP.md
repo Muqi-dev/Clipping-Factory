@@ -130,3 +130,13 @@ Agar "Access blocked / access_denied" aaye: app abhi Testing me hai. Audience ->
 - Har kharab clip skip hoti hai, baqi chalti hain; har skip/error Telegram par aata hai.
 - Dhyan (lambi streams): Actions runner par ~14GB free disk (ab zyada free karte hain), job limit 6 ghante.
   Bohat bari file ho to Drive me 1080p/4-6 Mbps compress karke daalo.
+
+## v8
+- Sirf viral clips: high energy / controversial hot take / dil ko chhoone wali real-life advice. `min_score: 8`, `minutes_per_clip: 15`.
+  1 ghante me 2-4 clips normal hai; koi viral moment na ho to video "0 clips" mark hoti hai (dobara retry nahi).
+- Captions ke saath halke emojis (pop-in sticker), AI har sentence ke hisab se chunta hai (`style.emojis`).
+- Do log alag alag baithe hon (ya wide/IRL): split layout, upar dono dikhte hain (halka punch-in zoom), neeche jo bol raha ho uska close-up.
+- Telegram: har post par clip ki video + har platform ka status/link. Ek run me poori hui videos ka ek hi "Drive se delete kar sakte ho" message.
+- Posting: roz 3 clips US Eastern 12:00, 16:00, 20:00; Facebook sirf 12:00 aur 20:00 (`platform_hours`).
+- Queue reset: Actions -> "Reset Queue (manual)" -> flush_unposted (purani look wali clips hatao) / redo_videos (Drive ki videos naye code se dobara).
+- Runner par `fonts-noto-color-emoji` (emoji ke liye) aur Pillow install hote hain.

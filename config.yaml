@@ -24,9 +24,8 @@ youtube_uploads_per_day: 6         # API quota limit
 timezone: "America/New_York"       # DST khud handle hota hai
 # Har entry = ek post. Jitni entries, utne clips/din (max_clips_per_day khud ban jata hai). Ye mere andaze hain;
 # apne YouTube/IG analytics dekh kar badlo.
-post_hours: ["09:00", "11:00", "12:00", "13:00", "15:00", "17:00", "18:00", "19:00", "20:00", "21:00"]
-# 5 clips/din ke liye misaal:  ["12:00", "15:00", "18:00", "20:00", "21:00"]
-# 4 clips/din ke liye misaal:  ["12:00", "17:00", "19:00", "21:00"]
+post_hours: ["12:00", "16:00", "20:00"]   # roz 3 posts (US Eastern), 4-4 ghante ka gap
+# 2/din: ["12:00", "20:00"]   |   5/din: ["12:00", "15:00", "18:00", "20:00", "22:00"]
 platforms:
   youtube: true
   facebook: true
@@ -36,9 +35,9 @@ youtube_privacy: "public"          # audit se pehle YouTube ise private hi rakht
 telegram_send_clips: true          # TikTok manual post ke liye Telegram par bhi clip bhejo (band karna ho to false)
 
 # ---- clips ki tadaad: video jitni lambi, utni clips ----
-minutes_per_clip: 2.0              # 1 clip har ~2 min par: 11 min ~5-6 clips, 1 ghanta ~30 clips. Kam karoge to zyada clips (quality girti hai)
+minutes_per_clip: 15               # sirf viral moments: 1 ghante me ~4 clips, 30 min me ~2 (AI kam bhi de sakta hai)
 max_clips_per_video: 60
-min_score: 6                       # AI ke 1-10 viral score se kam wali clips drop
+min_score: 8                       # AI ke 1-10 viral score se kam wali clips drop
 
 # ---- look & feel ----
 style:
@@ -60,6 +59,7 @@ style:
   hook_margin_top_split: 40
   split_caption_margin_bottom: 140
   hook_margin_top: 330
+  emojis: true                     # sentence ke hisab se halke emojis (pop-in sticker)
   progress_bar: true               # neeche patli bar jo clip ke sath bharti hai
   grade: true                      # halka colour/contrast + sharpness
 
@@ -67,12 +67,16 @@ max_posts_per_run: 1               # har ghante sirf 1 clip (sab platforms par),
 refine: true                       # har clip ke liye 2nd AI pass: sahi hook se shuru, interviewer ka sawal hataya
 jump_cuts: true                    # clip ke andar lambi khamoshi kaat do
 pause_cut_sec: 0.55
-music_lufs: -18                    # music kitni unchi (bolne wale ki awaaz -16 par fix); -27 = dheema, -20 = zyada
-speech_lufs: -17                   # bolne wali awaaz ki unchai (-14 = social media standard, -16 = thori dheemi)
-music_duck_ratio: 1.1              # bolte waqt music kitna dabe (1 = bilkul nahi)
+music_lufs: -18                    # TUMHARI value. Mere hisab se -21 behtar (bolne wale se ~7 dB neeche)
+speech_lufs: -17                   # TUMHARI value. -14 social media ka standard
+music_duck_ratio: 1.1              # TUMHARI value (1.1 = lagbhag ducking nahi). Mere hisab se 2.5-3
 
 # ---- layout aur livestreams ----
 layout: auto                       # auto = close-up speaker ho to full-height crop, wide/IRL/task ho to split (upar scene, neeche speaker/task close-up); ya speaker / split
 long_video_minutes: 90             # isse lambi video = livestream/IRL mode (random logon par focus nahi, kam clips, split layout)
-long_minutes_per_clip: 6
+long_minutes_per_clip: 20
 irl_keywords: ["irl", "stream", "live", "walking", "vlog"]   # file name me ye lafz hon to bhi IRL mode
+
+# Facebook ko roz 1-2 posts behtar maani jati hain: sirf in slots par jaye (baqi platforms har slot par)
+platform_hours:
+  facebook: ["12:00", "20:00"]

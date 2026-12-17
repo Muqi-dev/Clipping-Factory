@@ -66,6 +66,7 @@ def main():
     sched = schedule.prune(schedule.load())
     schedule.save(sched)
     errors = 0
+    done_msgs = []
     budget = cfg["max_clips_per_day"] - st["daily"].get(today, 0)
     if budget <= 0:
         print("Aaj ka clip quota poora.")
@@ -102,7 +103,11 @@ def main():
                 print(f"Video {dur_min:.0f} min | irl/stream mode={irl} -> AI se max {cfg['clips_per_video']} clips maange")
                 clips = moments.pick(segs, cfg, it["name"])
                 if not clips:
-                    raise RuntimeError("AI ko koi clip-worthy moment nahi mila")
+                    st["videos"][it["id"]] = {"name": it["name"], "clips": 0, "skipped": "koi viral moment nahi", "date": today}
+                    save(st)
+                    sources.cleanup(it, cfg)
+                    done_msgs.append(f"{it['name']}  (koi viral moment nahi mila, 0 clips)")
+                    continue
                 for c in clips:
                     c["words"] = [w for s in segs for w in s["words"]
                                   if w["s"] >= c["start"] - 0.05 and w["e"] <= c["end"] + 0.05]
@@ -117,7 +122,7 @@ def main():
                 c["credit"] = it["creator"]
                 out = os.path.join(WORK, f"clip_{plan['next'] + 1}.mp4")
                 try:
-                    render.render_clip(src, c["start"], c["end"], c["words"], out, cfg, WORK, c.get("hook") or c["title"])
+                    render.render_clip(src, c["start"], c["end"], c["words"], out, cfg, WORK, c.get("hook") or c["title"], c.get("emojis"))
                     stamp = datetime.datetime.utcnow().isoformat()
                     name = "c" + hashlib.sha1(f"{it['id']}-{plan['next']}-{stamp}".encode()).hexdigest()[:12] + ".mp4"
                     upload_asset(out, name)
@@ -145,7 +150,7 @@ def main():
                 save(st)
                 os.remove(pp)
                 sources.cleanup(it, cfg)
-                publish.send_text(f"Video complete: {it['name']} - ab Drive se delete kar sakte ho.")
+                done_msgs.append(f"{it['name']}  ({len(plan['clips'])} clips)")
         except sources.NotReady as ex:
             print("Abhi ready nahi:", ex)
         except sources.Skip as ex:
@@ -159,6 +164,9 @@ def main():
             save(st)
             publish.send_text(f"Factory error [{it['name']}]: {ex}")
     save(st)
+    if done_msgs:
+        publish.send_text("Ye videos poori process ho gayi (clips ban kar posting queue me hain). Drive se ab delete kar sakte ho:\n"
+                          + "\n".join(f"{i}) {m}" for i, m in enumerate(done_msgs, 1)))
     shutil.rmtree(WORK, ignore_errors=True)
     return 1 if errors else 0
 

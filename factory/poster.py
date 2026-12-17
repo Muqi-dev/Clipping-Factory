@@ -1,4 +1,5 @@
 import os, sys, json, datetime, subprocess, traceback, yaml
+from zoneinfo import ZoneInfo
 from factory import schedule, platforms, publish
 
 POSTED = "state/posted.json"
@@ -36,6 +37,15 @@ def gh(*args):
     if r.returncode != 0:
         raise RuntimeError(f"gh {args[0]} {args[1]}: {r.stderr[-300:]}")
     return r.stdout
+
+
+def allowed(p, it, cfg):
+    """platform_hours: kuch platforms (jaise Facebook) sirf chune hue slots par post karein."""
+    ph = (cfg.get("platform_hours") or {}).get(p)
+    if not ph:
+        return True
+    dt = datetime.datetime.strptime(it["due"], schedule.FMT).replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(ZoneInfo(cfg["timezone"])).strftime("%H:%M") in ph
 
 
 def post_one(p, path, clip, it, cfg):
@@ -76,7 +86,7 @@ def main():
             continue
         if rec.get("tries_date") != today:
             rec["tries"], rec["tries_date"] = {}, today
-        pending = [p for p in plats if p not in rec["done"] and rec["tries"].get(p, 0) < 3]
+        pending = [p for p in plats if allowed(p, it, cfg) and p not in rec["done"] and rec["tries"].get(p, 0) < 3]
         if not pending:
             continue
         path = os.path.join(DL, it["file"])
@@ -108,7 +118,9 @@ def main():
         # ---- Telegram status report: kahan post hui, kahan nahi ----
         lines = [("OK " if not errs else "PARTIAL " if ok_any else "FAILED ") + it["title"]]
         for p in plats:
-            if p in rec["done"]:
+            if not allowed(p, it, cfg):
+                lines.append(f"  [--]   {LABEL[p]}: is slot par post nahi (platform_hours)")
+            elif p in rec["done"]:
                 lines.append(f"  [OK]   {LABEL[p]}: {platforms.link_for(p, rec['done'][p])}")
             elif p in errs:
                 lines.append(f"  [FAIL] {LABEL[p]} (try {rec['tries'][p]}/3): {errs[p]}")
@@ -116,10 +128,10 @@ def main():
                 lines.append(f"  [WAIT] {LABEL[p]}: aaj ki tries khatam, kal dobara")
         for m in missing:
             lines.append(f"  [SKIP] {LABEL[m]}: secret nahi mila ({SECRETS[m]})")
-        publish.send_text("\n".join(lines))
+        publish.send_clip_report(path, "\n".join(lines))
         if ok_any:
             clips_posted += 1
-        if plats and all(p in rec["done"] for p in plats) and not rec.get("asset_deleted"):
+        if plats and all(p in rec["done"] for p in plats if allowed(p, it, cfg)) and not rec.get("asset_deleted"):
             if not any(o["file"] == it["file"] and o is not it and not o["_superseded"] for o in items):
                 try:
                     gh("release", "delete-asset", "queue", it["file"], "-y")
