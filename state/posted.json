@@ -59,61 +59,23 @@
   "asset_deleted": true,
   "tries_date": "2026-12-16"
  },
- "cb2ffd53c90.mp4": {
-  "done": {
-   "facebook": "1188627416990280",
-   "instagram": "18173541658415947"
-  },
-  "tries": {
-   "instagram": 2
-  },
-  "asset_deleted": true
- },
- "c79f3cb2996.mp4": {
-  "done": {
-   "facebook": "1895747931598520",
-   "instagram": "17972636643199184"
-  },
-  "tries": {
-   "instagram": 1
-  },
-  "asset_deleted": true
- },
- "c0cc2e77fb9.mp4": {
-  "done": {
-   "facebook": "1102878202807299",
-   "instagram": "18002722970829384"
-  },
-  "tries": {},
-  "asset_deleted": true
- },
- "c99c7dd6300.mp4": {
-  "done": {
-   "facebook": "1152977540874936",
-   "instagram": "17923100391517031"
-  },
-  "tries": {
-   "instagram": 2
-  },
-  "asset_deleted": true
- },
  "cb128620e4c.mp4": {
   "done": {
    "facebook": "1724714326055322"
   },
-  "tries": {
-   "instagram": 3
-  },
-  "asset_deleted": true
+  "tries": {},
+  "asset_deleted": true,
+  "tries_date": "2026-12-17",
+  "missing": true
  },
  "c55b9da7198.mp4": {
   "done": {
    "facebook": "1725845069173385"
   },
-  "tries": {
-   "instagram": 3
-  },
-  "asset_deleted": true
+  "tries": {},
+  "asset_deleted": true,
+  "tries_date": "2026-12-17",
+  "missing": true
  },
  "c396d8fa39f.mp4": {
   "done": {
@@ -121,17 +83,19 @@
    "instagram": "18291237754293810"
   },
   "tries": {},
-  "asset_deleted": true
+  "asset_deleted": true,
+  "tries_date": "2026-12-17",
+  "missing": true
  },
  "c9770f08073.mp4": {
   "done": {
    "facebook": "1545163934314093",
    "instagram": "17917472175570057"
   },
-  "tries": {
-   "instagram": 1
-  },
-  "asset_deleted": true
+  "tries": {},
+  "asset_deleted": true,
+  "tries_date": "2026-12-17",
+  "missing": true
  },
  "c6a831ae880.mp4": {
   "done": {
@@ -139,14 +103,19 @@
    "instagram": "18116889121887835"
   },
   "tries": {},
-  "asset_deleted": true
+  "asset_deleted": true,
+  "tries_date": "2026-12-17",
+  "missing": true
  },
  "c43d962a7d5.mp4": {
   "done": {
-   "facebook": "1523742112936891"
+   "facebook": "1523742112936891",
+   "instagram": "18186566101449850",
+   "tiktok": "6b23d347e81ff08b1b9ea6b5"
   },
   "tries": {
-   "instagram": 1
-  }
+   "youtube": 1
+  },
+  "tries_date": "2026-12-17"
  }
 }
