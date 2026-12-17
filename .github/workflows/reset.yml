@@ -1,0 +1,38 @@
+name: Reset Queue (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      flush_unposted:
+        description: "Abhi tak post na hui purani clips queue se hata do"
+        type: boolean
+        default: false
+      redo_videos:
+        description: "Drive ki videos ko naye code se dobara process karo"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: factory-render
+  cancel-in-progress: false
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Reset
+        run: python -m factory.reset ${{ inputs.flush_unposted && '--flush' || '' }} ${{ inputs.redo_videos && '--redo' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "factory-bot"
+          git config user.email "factory-bot@users.noreply.github.com"
+          git add -A state/
+          git diff --cached --quiet || git commit -m "reset queue"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
