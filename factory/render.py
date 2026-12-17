@@ -1,4 +1,4 @@
-import os, random, subprocess, cv2, numpy as np, requests
+import os, random, subprocess, wave, cv2, numpy as np, requests
 
 FPS = 30
 MUSIC_EXT = (".mp3", ".m4a", ".wav", ".ogg", ".aac")
@@ -32,10 +32,13 @@ def _hex(c, ass_tag=False):
     return f"&H{b}{g}{r}&" if ass_tag else f"&H00{b}{g}{r}"
 
 
-def build_ass(words, W, H, path, style, hook_text="", dur=0.0):
+def build_ass(words, W, H, path, style, hook_text="", dur=0.0, layout="speaker"):
+    """ASS captions + typewriter hook + progress bar. Return: hook ke typing click times (sfx ke liye)."""
     st = style
-    size, per = st.get("font_size", 84), st.get("words_per_line", 3)
+    size, per = st.get("font_size", 92), st.get("words_per_line", 3)
     text_c, hi_c, out_c = st.get("text_color", "#FFFFFF"), st.get("highlight_color", "#FFE600"), st.get("outline_color", "#000000")
+    cap_margin = st.get("split_caption_margin_bottom", 140) if layout == "split" else st.get("caption_margin_bottom", 520)
+    hook_margin = st.get("hook_margin_top_split", 40) if layout == "split" else st.get("hook_margin_top", 330)
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -44,8 +47,8 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
-Style: Default,{st.get('font', 'Montserrat')},{size},{_hex(text_c)},{_hex(text_c)},{_hex(out_c)},&H64000000,-1,0,0,0,100,100,0,0,1,{st.get('outline', 6)},2,2,60,60,{st.get('caption_margin_bottom', 520)},1
-Style: Hook,{st.get('font', 'Montserrat')},{st.get('hook_font_size', 64)},&H00FFFFFF,&H00FFFFFF,&HB0000000,&H00000000,-1,0,0,0,100,100,0,0,3,18,0,8,70,70,{st.get('hook_margin_top', 330)},1
+Style: Default,{st.get('font', 'Montserrat')},{size},{_hex(text_c)},{_hex(text_c)},{_hex(out_c)},&H64000000,-1,0,0,0,100,100,0,0,1,{st.get('outline', 8)},2,2,60,60,{cap_margin},1
+Style: Hook,{st.get('font', 'Montserrat')},{st.get('hook_font_size', 84)},&H00FFFFFF,&H00FFFFFF,&HC0000000,&H00000000,-1,0,0,0,100,100,2,0,3,22,0,8,60,60,{hook_margin},1
 
 [Events]
 Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
@@ -61,15 +64,27 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
         cur.append(w)
     if cur:
         groups.append(cur)
-    lines = []
+    lines, type_times = [], []
     if dur > 0 and st.get("progress_bar", True):
         bar = _hex(hi_c, True)
         lines.append(f"Dialogue: 3,{_ass_time(0)},{_ass_time(dur + 0.3)},Default,,0,0,0,,"
                      "{\\an7\\pos(0," + str(H - 18) + ")\\1c" + bar + "\\bord0\\shad0\\fscx0\\t(0," + str(int(dur * 1000)) +
                      ",\\fscx100)\\p1}m 0 0 l " + str(W) + " 0 " + str(W) + " 18 0 18{\\p0}")
     if hook_text and st.get("hook_title", True):
-        secs = st.get("hook_seconds", 3.0)
-        lines.append(f"Dialogue: 1,{_ass_time(0.1)},{_ass_time(secs)},Hook,,0,0,0,,{{\\fad(200,250)}}{clean(hook_text)}")
+        text = clean(hook_text)
+        n = len(text)
+        hold = st.get("hook_seconds", 3.5)
+        t0 = 0.15
+        step = min(st.get("type_interval", 0.055), max(0.02, hold * 0.6 / max(n, 1)))
+        for i in range(1, n + 1):
+            ts = t0 + (i - 1) * step
+            te = t0 + i * step if i < n else max(t0 + n * step + 0.3, hold)
+            shown, rest = text[:i], text[i:]
+            body = shown + ("{\\1a&HFF&}" + rest if rest else "")
+            fade = "{\\fad(0,250)}" if i == n else ""
+            lines.append(f"Dialogue: 1,{_ass_time(ts)},{_ass_time(te)},Hook,,0,0,0,,{fade}{body}")
+            if text[i - 1] != " ":
+                type_times.append(ts)
     for g in groups:
         for i, w in enumerate(g):
             end_t = g[i + 1]["s"] if i + 1 < len(g) else w["e"] + 0.15
@@ -80,6 +95,29 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
             lines.append(f"Dialogue: 0,{_ass_time(w['s'])},{_ass_time(max(end_t, w['s'] + 0.05))},Default,,0,0,0,,{' '.join(parts)}")
     with open(path, "w", encoding="utf-8") as f:
         f.write(head + "\n".join(lines) + "\n")
+    return type_times
+
+
+def _typing_wav(times, dur, path, seed=7):
+    """Keyboard click awaazein (synthetic, copyright-free)."""
+    sr = 44100
+    n = int((dur + 0.6) * sr)
+    y = np.zeros(n, np.float32)
+    rng = np.random.default_rng(seed)
+    for t in times:
+        i, L = int(t * sr), int(0.02 * sr)
+        if i + L >= n:
+            continue
+        k = np.arange(L) / sr
+        noise = rng.normal(0, 1, L) * np.exp(-np.linspace(0, 9, L))
+        thump = np.sin(2 * np.pi * (150 + rng.uniform(-30, 30)) * k) * np.exp(-k * 170)
+        y[i:i + L] += ((noise * 0.6 + thump * 0.5) * rng.uniform(0.6, 1.0)).astype(np.float32)
+    pcm = (np.clip(y * 0.9, -1, 1) * 32767).astype(np.int16)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(np.repeat(pcm[:, None], 2, axis=1).tobytes())
 
 
 YUNET_URLS = [
@@ -138,7 +176,8 @@ def _load_yunet():
 class Detector:
     """Chehre dhoondho (YuNet > Haar); na milen to poora insaan (HOG). Return: [(cx, cy, w, h, kind)]."""
 
-    def __init__(self):
+    def __init__(self, use_body=True):
+        self.use_body = use_body
         self.yunet = _load_yunet()
         self.haar = None if self.yunet is not None else _load_cascade()
         self.hog = None
@@ -163,7 +202,7 @@ class Detector:
             g = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
             rects = self.haar.detectMultiScale(g, 1.08, 4, minSize=(24, 24))
             out = [((x + w / 2) / sc, (y + h / 2) / sc, w / sc, h / sc, "face") for x, y, w, h in rects]
-        if not out:                                     # wide shot: poora insaan dhoondho
+        if not out and self.use_body:                   # wide shot: poora insaan dhoondho
             if self.hog is None:
                 self.hog = cv2.HOGDescriptor()
                 self.hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
@@ -189,9 +228,9 @@ def _mouth_roi(frame, f):
     return g - g.mean()
 
 
-def _track_faces(path, W0, H0):
+def _track_faces(path, W0, H0, irl=False):
     """Speaker follow: har frame ke liye smoothed (x, y, face_height). Kai log hon to jis ka munh zyada hil raha ho wo speaker."""
-    det = Detector()
+    det = Detector(use_body=not irl)
     cap = cv2.VideoCapture(path)
     step = max(1, FPS // 3)
     idx, samples, tracks, cur = 0, [], [], None
@@ -276,71 +315,149 @@ def _cut_cmd(src, start, dur, ranges, tmp):
             "-filter_complex", ";".join(g), "-map", "[v]", "-map", "[a]"] + enc
 
 
+def _center_track(path, W0, H0):
+    cap = cv2.VideoCapture(path)
+    n = max(int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), 1)
+    cap.release()
+    return np.full(n, W0 / 2), np.full(n, H0 / 2), np.zeros(n)
+
+
+def _blur_bg(f, OW, OH):
+    small = cv2.GaussianBlur(cv2.resize(f, (64, 114)), (0, 0), 3)
+    return (cv2.resize(small, (OW, OH), interpolation=cv2.INTER_LINEAR) * 0.45).astype(np.uint8)
+
+
 def render_clip(src, start, end, words, out_path, cfg, workdir, hook=""):
+    """Poora feature set; kuch bhi fail ho to safe mode (simple crop, captions, bina music/sfx/jump-cut) me dobara."""
+    try:
+        return _render(src, start, end, words, out_path, cfg, workdir, hook, safe=False)
+    except Exception as ex:
+        print("FULL render fail -> SAFE mode:", str(ex)[:400])
+        return _render(src, start, end, words, out_path, cfg, workdir, hook, safe=True)
+
+
+def _render(src, start, end, words, out_path, cfg, workdir, hook, safe):
     OW, OH = cfg["out_w"], cfg["out_h"]
+    style = dict(cfg.get("style", {}))
+    cfg = dict(cfg)
+    if safe:
+        cfg["jump_cuts"] = False
+        style.update({"grade": False, "typing_sfx": False})
     dur = end - start
     tmp = os.path.join(workdir, "cut.mp4")
     ass = "captions.ass"
     rel_abs = [{"w": w["w"], "s": w["s"] - start, "e": w["e"] - start}
                for w in words if w["s"] >= start - 0.05 and w["e"] <= end + 0.05]
     ranges, rel = _keep_ranges(rel_abs, dur, cfg)
-    # 1) accurate cut (+ pause trimming), constant 30fps (audio/video sync ke liye)
-    cut = _cut_cmd(src, start, dur, ranges, tmp)
-    r = subprocess.run(cut, capture_output=True, text=True)
+    r = subprocess.run(_cut_cmd(src, start, dur, ranges, tmp), capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError("cut fail: " + r.stderr[-400:])
     cap = cv2.VideoCapture(tmp)
     W0, H0 = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     cap.release()
-    cx, cy, fh = _track_faces(tmp, W0, H0)
+    try:
+        cx, cy, fh = _track_faces(tmp, W0, H0, irl=cfg.get("_irl", False))
+    except Exception as ex:
+        print("tracking fail, center crop:", str(ex)[:200])
+        cx, cy, fh = _center_track(tmp, W0, H0)
     n = len(cx)
-    build_ass(rel, OW, OH, os.path.join(workdir, ass), cfg.get("style", {}), hook, n / FPS)
-    # smart zoom: har 5 sec par punch-in / punch-out, smooth transition
+
+    # ---- layout: close-up speaker (full-height crop) ya split (upar poora scene + neeche speaker/task close-up) ----
+    want = "speaker" if safe else cfg.get("layout", "auto")
+    close = float(np.mean(fh > 0.10 * H0)) if n else 0.0
+    layout = want if want in ("speaker", "split") else ("speaker" if close >= 0.5 else "split")
+    print(f"layout={layout} (close-face {close:.0%}, irl={cfg.get('_irl', False)})")
+
+    type_times = build_ass(rel, OW, OH, os.path.join(workdir, ass), style, hook, n / FPS, layout)
+
+    base_h = min(H0, W0 * 16 / 9)
     step = np.array([1.0 if (int(i / FPS / 5) % 2 == 0) else cfg["zoom_level"] for i in range(n)])
     z = _smooth(step, FPS * 0.4)
-    cw1 = min(H0, W0 * 16 / 9) * 9 / 16
-    zf = np.where(fh > 0, np.clip(0.20 / np.maximum(fh * 0.8 / cw1, 1e-3), 1.0, 1.8), 1.0)   # chhota chehra (wide shot) -> speaker par zoom
+    cw1 = base_h * 9 / 16
+    zf = np.where(fh > 0, np.clip(0.20 / np.maximum(fh * 0.8 / cw1, 1e-3), 1.0, 1.8), 1.0)
     z = np.maximum(z, _smooth(zf, FPS * 0.8))
-    base_h = min(H0, W0 * 16 / 9)
 
-    grade = ("eq=contrast=1.06:saturation=1.15,unsharp=5:5:0.5:5:5:0.0," if cfg.get("style", {}).get("grade", True) else "")
-    music = _pick_music()
-    cmd = ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
-           "-i", "cut.mp4"]
+    # split layout geometry
+    a_h = min(int(OW * H0 / W0), 900)
+    a_y = 200
+    b_y = a_y + a_h + 24
+    b_h = max(300, min(780, OH - b_y - 170))
+    min_crop_h = 400.0
+
+    grade = "eq=contrast=1.06:saturation=1.15,unsharp=5:5:0.5:5:5:0.0," if style.get("grade", True) else ""
+    music = None if safe else _pick_music()
+    sfx = None
+    if style.get("typing_sfx", True) and type_times:
+        sfx = os.path.join(workdir, "typing.wav")
+        _typing_wav(type_times, n / FPS, sfx)
+    cmd = ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-", "-i", "cut.mp4"]
+    idx, m_idx, s_idx = 2, None, None
     if music:
         cmd += ["-stream_loop", "-1", "-i", music]
-        gap = cfg.get("music_lufs", -22)
-        spk = cfg.get("speech_lufs", -14)
-        fc = (f"[0:v]{grade}ass={ass}[v];"
-              f"[1:a]loudnorm=I={spk}:TP=-1.5:LRA=11,aresample=44100,asplit=2[sc][sp];"
-              f"[2:a]loudnorm=I={gap}:TP=-3:LRA=7,aresample=44100[m];"
-              f"[m][sc]sidechaincompress=threshold=0.05:ratio={cfg.get('music_duck_ratio', 2.5)}:attack=15:release=300[md];"
-              "[sp][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]")
-        cmd += ["-filter_complex", fc, "-map", "[v]", "-map", "[a]"]
+        m_idx, idx = idx, idx + 1
+    if sfx:
+        cmd += ["-i", os.path.abspath(sfx)]
+        s_idx, idx = idx, idx + 1
+    spk, gap = cfg.get("speech_lufs", -14), cfg.get("music_lufs", -22)
+    g = [f"[0:v]{grade}ass={ass}[v]"]
+    g.append(f"[1:a]loudnorm=I={spk}:TP=-1.5:LRA=11,aresample=44100" + (",asplit=2[sc][sp]" if music else "[sp]"))
+    mix = ["[sp]"]
+    if music:
+        g.append(f"[{m_idx}:a]loudnorm=I={gap}:TP=-3:LRA=7,aresample=44100[m]")
+        g.append(f"[m][sc]sidechaincompress=threshold=0.05:ratio={cfg.get('music_duck_ratio', 2.5)}:attack=15:release=300[md]")
+        mix.append("[md]")
+    if sfx:
+        g.append(f"[{s_idx}:a]volume={style.get('typing_sfx_volume', 0.35)},aresample=44100[fx]")
+        mix.append("[fx]")
+    if len(mix) == 1:
+        g.append("[sp]alimiter=limit=0.95[a]")
     else:
-        cmd += ["-map", "0:v", "-map", "1:a?", "-vf", f"{grade}ass={ass}",
-                "-af", f"loudnorm=I={cfg.get('speech_lufs', -14)}:TP=-1.5:LRA=11,aresample=44100"]
-    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-maxrate", "5M", "-bufsize", "10M",
-            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", "-shortest",
-            os.path.abspath(out_path)]
+        g.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0,alimiter=limit=0.95[a]")
+    cmd += ["-filter_complex", ";".join(g), "-map", "[v]", "-map", "[a]",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-maxrate", "5M", "-bufsize", "10M",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart",
+            "-shortest", os.path.abspath(out_path)]
     logf = open(os.path.join(workdir, "ffmpeg.log"), "wb")
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=logf, cwd=workdir)
     cap = cv2.VideoCapture(tmp)
-    for i in range(n):
-        ok, f = cap.read()
-        if not ok:
-            break
-        ch = base_h / z[i]
-        cw = ch * 9 / 16
-        x0 = int(np.clip(cx[i] - cw / 2, 0, max(W0 - cw, 0)))
-        cyy = cy[i] + 0.10 * ch if z[i] > 1.01 else H0 / 2
-        y0 = int(np.clip(cyy - ch / 2, 0, max(H0 - ch, 0)))
-        crop = f[y0:y0 + int(ch), x0:x0 + int(cw)]
-        proc.stdin.write(cv2.resize(crop, (OW, OH), interpolation=cv2.INTER_CUBIC).tobytes())
-    cap.release()
-    proc.stdin.close()
-    proc.wait()
-    logf.close()
+    try:
+        for i in range(n):
+            ok, f = cap.read()
+            if not ok:
+                break
+            if layout == "speaker":
+                ch = base_h / z[i]
+                cw = ch * 9 / 16
+                x0 = int(np.clip(cx[i] - cw / 2, 0, max(W0 - cw, 0)))
+                cyy = cy[i] + 0.10 * ch if z[i] > 1.01 else H0 / 2
+                y0 = int(np.clip(cyy - ch / 2, 0, max(H0 - ch, 0)))
+                frame_out = cv2.resize(f[y0:y0 + int(ch), x0:x0 + int(cw)], (OW, OH), interpolation=cv2.INTER_CUBIC)
+            else:
+                frame_out = _blur_bg(f, OW, OH)
+                frame_out[a_y:a_y + a_h] = cv2.resize(f, (OW, a_h), interpolation=cv2.INTER_AREA)
+                # neeche: speaker (ya scene ka center) ka close-up
+                if fh[i] > 0:
+                    chB = float(np.clip(fh[i] / 0.22, min_crop_h, H0))
+                else:
+                    chB = max(min_crop_h, H0 / 1.5)
+                cwB = chB * OW / b_h
+                if cwB > W0:
+                    cwB = W0
+                    chB = cwB * b_h / OW
+                x0 = int(np.clip(cx[i] - cwB / 2, 0, max(W0 - cwB, 0)))
+                cyB = cy[i] + 0.08 * chB if fh[i] > 0 else H0 / 2
+                y0 = int(np.clip(cyB - chB / 2, 0, max(H0 - chB, 0)))
+                panel = cv2.resize(f[y0:y0 + int(chB), x0:x0 + int(cwB)], (OW, b_h), interpolation=cv2.INTER_CUBIC)
+                frame_out[b_y:b_y + b_h] = panel
+            proc.stdin.write(frame_out.tobytes())
+    finally:
+        cap.release()
+        try:
+            proc.stdin.close()
+        except Exception:
+            pass
+        proc.wait()
+        logf.close()
     if proc.returncode != 0:
         tail = open(os.path.join(workdir, "ffmpeg.log"), errors="ignore").read()[-600:]
         raise RuntimeError("ffmpeg render fail: " + tail)

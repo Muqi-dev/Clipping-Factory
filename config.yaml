@@ -52,8 +52,13 @@ style:
   words_per_line: 3
   pop_animation: true              # bolte word par halka pop
   hook_title: true                 # shuru ke seconds me upar hook text
-  hook_seconds: 3.0
-  hook_font_size: 72
+  hook_seconds: 3.5
+  hook_font_size: 84
+  typing_sfx: true                 # hook typewriter ki keyboard click awaaz
+  typing_sfx_volume: 0.35
+  type_interval: 0.055
+  hook_margin_top_split: 40
+  split_caption_margin_bottom: 140
   hook_margin_top: 330
   progress_bar: true               # neeche patli bar jo clip ke sath bharti hai
   grade: true                      # halka colour/contrast + sharpness
@@ -62,6 +67,12 @@ max_posts_per_run: 1               # har ghante sirf 1 clip (sab platforms par),
 refine: true                       # har clip ke liye 2nd AI pass: sahi hook se shuru, interviewer ka sawal hataya
 jump_cuts: true                    # clip ke andar lambi khamoshi kaat do
 pause_cut_sec: 0.55
-music_lufs: -20                    # music kitni unchi (bolne wale ki awaaz -16 par fix); -27 = dheema, -20 = zyada
-speech_lufs: -15                   # bolne wali awaaz ki unchai (-14 = social media standard, -16 = thori dheemi)
-music_duck_ratio: 1.5              # bolte waqt music kitna dabe (1 = bilkul nahi)
+music_lufs: -22                    # music kitni unchi (bolne wale ki awaaz -16 par fix); -27 = dheema, -20 = zyada
+speech_lufs: -14                   # bolne wali awaaz ki unchai (-14 = social media standard, -16 = thori dheemi)
+music_duck_ratio: 2.5              # bolte waqt music kitna dabe (1 = bilkul nahi)
+
+# ---- layout aur livestreams ----
+layout: auto                       # auto = close-up speaker ho to full-height crop, wide/IRL/task ho to split (upar scene, neeche speaker/task close-up); ya speaker / split
+long_video_minutes: 90             # isse lambi video = livestream/IRL mode (random logon par focus nahi, kam clips, split layout)
+long_minutes_per_clip: 6
+irl_keywords: ["irl", "stream", "live", "walking", "vlog"]   # file name me ye lafz hon to bhi IRL mode

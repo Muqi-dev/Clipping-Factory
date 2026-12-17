@@ -86,6 +86,7 @@ def main():
             src, plan = None, None
             if os.path.exists(pp):
                 plan = json.load(open(pp))
+                cfg["_irl"] = plan.get("irl", False)
             else:
                 print("Naya video, plan banate hain:", it["name"])
                 src = sources.fetch(it, WORK, cfg)
@@ -93,16 +94,19 @@ def main():
                 if not segs:
                     raise RuntimeError("Transcript khali")
                 dur_min = segs[-1]["end"] / 60
-                cfg["clips_per_video"] = max(3, min(cfg.get("max_clips_per_video", 60),
-                                                    round(dur_min / cfg.get("minutes_per_clip", 2.0))))
-                print(f"Video {dur_min:.0f} min -> AI se max {cfg['clips_per_video']} clips maange")
+                is_long = dur_min >= cfg.get("long_video_minutes", 90)
+                irl = is_long or any(k in it["name"].lower() for k in cfg.get("irl_keywords", []))
+                cfg["_irl"] = irl
+                per = cfg.get("long_minutes_per_clip", 6) if is_long else cfg.get("minutes_per_clip", 2.0)
+                cfg["clips_per_video"] = max(3, min(cfg.get("max_clips_per_video", 60), round(dur_min / per)))
+                print(f"Video {dur_min:.0f} min | irl/stream mode={irl} -> AI se max {cfg['clips_per_video']} clips maange")
                 clips = moments.pick(segs, cfg, it["name"])
                 if not clips:
                     raise RuntimeError("AI ko koi clip-worthy moment nahi mila")
                 for c in clips:
                     c["words"] = [w for s in segs for w in s["words"]
                                   if w["s"] >= c["start"] - 0.05 and w["e"] <= c["end"] + 0.05]
-                plan = {"name": it["name"], "clips": clips, "next": 0}
+                plan = {"name": it["name"], "clips": clips, "next": 0, "irl": cfg.get("_irl", False)}
                 dump(plan, pp)
                 days = math.ceil(len(clips) / cfg["max_clips_per_day"])
                 publish.send_text(f"Plan ready: {it['name']} -> {len(clips)} clips (~{days} din)")
@@ -112,10 +116,18 @@ def main():
                 c = plan["clips"][plan["next"]]
                 c["credit"] = it["creator"]
                 out = os.path.join(WORK, f"clip_{plan['next'] + 1}.mp4")
-                render.render_clip(src, c["start"], c["end"], c["words"], out, cfg, WORK, c.get("hook") or c["title"])
-                stamp = datetime.datetime.utcnow().isoformat()
-                name = "c" + hashlib.sha1(f"{it['id']}-{plan['next']}-{stamp}".encode()).hexdigest()[:12] + ".mp4"
-                upload_asset(out, name)
+                try:
+                    render.render_clip(src, c["start"], c["end"], c["words"], out, cfg, WORK, c.get("hook") or c["title"])
+                    stamp = datetime.datetime.utcnow().isoformat()
+                    name = "c" + hashlib.sha1(f"{it['id']}-{plan['next']}-{stamp}".encode()).hexdigest()[:12] + ".mp4"
+                    upload_asset(out, name)
+                except Exception as ex:           # ek kharab clip poori queue na roke
+                    errors += 1
+                    traceback.print_exc()
+                    publish.send_text(f"Clip skip (render/upload fail) [{it['name']}] {c['title']}: {str(ex)[:400]}")
+                    plan["next"] += 1
+                    dump(plan, pp)
+                    continue
                 due = schedule.assign(cfg, sched, 1)[0]
                 sched.append({"file": name, "due": due, "title": c["title"], "description": c["description"],
                               "hashtags": c["hashtags"], "credit": c.get("credit", "")})

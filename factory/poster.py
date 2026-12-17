@@ -72,6 +72,8 @@ def main():
         if it["_superseded"]:
             continue
         rec = posted.setdefault(it["_key"], {"done": {}, "tries": {}})
+        if rec.get("missing"):
+            continue
         if rec.get("tries_date") != today:
             rec["tries"], rec["tries_date"] = {}, today
         pending = [p for p in plats if p not in rec["done"] and rec["tries"].get(p, 0) < 3]
@@ -79,7 +81,16 @@ def main():
             continue
         path = os.path.join(DL, it["file"])
         if not os.path.exists(path):
-            gh("release", "download", "queue", "-p", it["file"], "-D", DL, "--clobber")
+            try:
+                gh("release", "download", "queue", "-p", it["file"], "-D", DL, "--clobber")
+            except Exception as ex:
+                if "no assets match" in str(ex):
+                    rec["missing"] = True            # asset release me nahi: is clip ko chhod do, baqi queue chalti rahe
+                    publish.send_text(f"Clip skip (file release me nahi mili): {it['title']}")
+                else:
+                    print("download error (agli run me dobara):", str(ex)[:200])
+                save_posted(posted)
+                continue
         clip = {"title": it["title"], "description": it["description"], "hashtags": it["hashtags"],
                 "credit": it.get("credit", ""), "file": it["file"]}
         errs, ok_any = {}, False
@@ -127,5 +138,14 @@ def main():
     return 1 if errors else 0
 
 
+def safe_main():
+    try:
+        return main()
+    except Exception as ex:                        # kuch bhi ho, Telegram par khabar aur state save
+        traceback.print_exc()
+        publish.send_text(f"Auto Poster crash: {str(ex)[:500]}")
+        return 1
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(safe_main())

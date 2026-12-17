@@ -20,7 +20,7 @@ Rules:
 - If the main guest/speaker/creator is identifiable (from the file name or transcript), include their NAME
   in the title naturally and as a hashtag. Never invent names.
 
-VIDEO FILE NAME (context only, do not copy it as the title): {name}
+{extra}VIDEO FILE NAME (context only, do not copy it as the title): {name}
 
 TRANSCRIPT:
 {t}
@@ -41,6 +41,14 @@ def check_key():
     if r.status_code == 200:
         return None
     return f"Gemini key reject hui (HTTP {r.status_code}): {r.text[:160]}"
+
+
+def _extra(cfg):
+    if not cfg.get("_irl"):
+        return ""
+    return ("NOTE: this is a LONG LIVE STREAM / IRL video (streamer may be walking, doing tasks, meeting people). "
+            "Prefer moments with a clear reaction, funny or shocking event, or a strong statement; skip idle time, "
+            "chat reading and filler. The clip may be driven by what happens on screen, not only by speech.\n\n")
 
 
 def _call(cfg, prompt):
@@ -145,7 +153,7 @@ def _parse_obj(text):
 def pick(segments, cfg, video_name=""):
     lo, hi = cfg["min_clip_sec"], cfg["max_clip_sec"]
     transcript = "\n".join(f"[{s['start']:.1f}] {s['text']}" for s in segments)
-    raw = _parse(_call(cfg, PROMPT.format(n=cfg["clips_per_video"], lo=lo, hi=hi, t=transcript, name=video_name)))
+    raw = _parse(_call(cfg, PROMPT.format(n=cfg["clips_per_video"], lo=lo, hi=hi, t=transcript, name=video_name, extra=_extra(cfg))))
     clips = []
     for c in sorted(raw, key=lambda x: -float(x.get("score", 0))):
         try:

@@ -120,3 +120,13 @@ Agar "Access blocked / access_denied" aaye: app abhi Testing me hai. Audience ->
 - Poster: duplicate file names ka bug fix (naye clips ke naam unique), Telegram par har post ki report (kahan OK, kahan fail + link),
   aur agar YouTube/TikTok ka secret nahi mila to wo bhi report me likha aata hai.
 - YouTube tab chalega jab teeno secrets hon: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN.
+
+## v7
+- Auto Poster: ek gum file poori queue nahi rokti (skip + Telegram note); crash par bhi Telegram alert.
+- Hook text typewriter jaisa type hota hai + keyboard click awaaz (config `style.typing_sfx`).
+- Livestream / IRL: lambi video (>90 min) ya naam me irl/stream/live => IRL mode. Layout auto: wide/task ho to split
+  (upar poora scene, neeche speaker/task close-up). Prompt IRL ke liye alag.
+- Render safe-mode: koi advanced feature fail ho to simple crop+captions se clip phir bhi ban jati hai.
+- Har kharab clip skip hoti hai, baqi chalti hain; har skip/error Telegram par aata hai.
+- Dhyan (lambi streams): Actions runner par ~14GB free disk (ab zyada free karte hain), job limit 6 ghante.
+  Bohat bari file ho to Drive me 1080p/4-6 Mbps compress karke daalo.
