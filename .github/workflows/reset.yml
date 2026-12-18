@@ -6,6 +6,10 @@ on:
         description: "Abhi tak post na hui purani clips queue se hata do"
         type: boolean
         default: false
+      clear_all:
+        description: "POORI queue saaf (sab pending clips, Releases ke clips, posted record)"
+        type: boolean
+        default: false
       redo_videos:
         description: "Drive ki videos ko naye code se dobara process karo"
         type: boolean
@@ -24,7 +28,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Reset
-        run: python -m factory.reset ${{ inputs.flush_unposted && '--flush' || '' }} ${{ inputs.redo_videos && '--redo' || '' }}
+        run: python -m factory.reset ${{ inputs.flush_unposted && '--flush' || '' }} ${{ inputs.redo_videos && '--redo' || '' }} ${{ inputs.clear_all && '--clear-all' || '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
