@@ -140,3 +140,11 @@ Agar "Access blocked / access_denied" aaye: app abhi Testing me hai. Audience ->
 - Posting: roz 3 clips US Eastern 12:00, 16:00, 20:00; Facebook sirf 12:00 aur 20:00 (`platform_hours`).
 - Queue reset: Actions -> "Reset Queue (manual)" -> flush_unposted (purani look wali clips hatao) / redo_videos (Drive ki videos naye code se dobara).
 - Runner par `fonts-noto-color-emoji` (emoji ke liye) aur Pillow install hote hain.
+
+## v9 (errors fix)
+- Poster ab sirf SLOT par post karta hai: roz len(post_hours) clips (ab 3), har slot par ek. Backlog bhi isi raftaar se (pehle har ghante nikal raha tha).
+- Aaj ki limit: TikTok/Buffer (15/din) ya YouTube upload limit lage to us platform ko aaj ke liye rok deta hai (error nahi, "WAIT"). Aaj 3 baar kisi platform par fail => aaj us par aur try nahi.
+- Ek clip ek platform par sirf ek baar (duplicate entries se dobara post nahi). Ek clip ek platform par 6 baar fail => chhod di.
+- YouTube error ab asli wajah (Google ka jawab) ke saath Telegram par aata hai; title/description saaf ho kar jata hai.
+- Render: posting se alag, queue me `render_buffer_clips` (9) unposted clips rakhta hai; podcast/interview se kam az kam 1 clip; IRL/walking videos (naam me irl/walking/stream/live/vlog ya 90+ min) se ~5 min me 1 clip, alag alag log/jagah.
+- Reset Queue: `clear_all` poori queue saaf karta hai.

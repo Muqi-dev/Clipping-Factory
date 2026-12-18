@@ -1,32 +1,49 @@
-import os, requests
+import os, re, requests
+from factory.errors import Blocked
+
+LIMIT_WORDS = ("uploadLimitExceeded", "quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded")
 
 
 def _access_token():
     r = requests.post("https://oauth2.googleapis.com/token", data={
-        "client_id": os.environ["YT_CLIENT_ID"], "client_secret": os.environ["YT_CLIENT_SECRET"],
-        "refresh_token": os.environ["YT_REFRESH_TOKEN"], "grant_type": "refresh_token"}, timeout=60)
-    r.raise_for_status()
+        "client_id": os.environ["YT_CLIENT_ID"].strip(), "client_secret": os.environ["YT_CLIENT_SECRET"].strip(),
+        "refresh_token": os.environ["YT_REFRESH_TOKEN"].strip(), "grant_type": "refresh_token"}, timeout=60)
+    if r.status_code != 200:
+        raise RuntimeError(f"YouTube token HTTP {r.status_code}: {r.text[:300]} (refresh token expire/galat? OAuth Playground se naya lo)")
     return r.json()["access_token"]
 
 
+def _check(r, what):
+    if r.status_code >= 400:
+        body = r.text[:450]
+        if any(k in body for k in LIMIT_WORDS):
+            raise Blocked(f"YouTube {what}: {body}")
+        raise RuntimeError(f"YouTube {what} HTTP {r.status_code}: {body}")
+    return r
+
+
+def _clean(s, limit):
+    s = re.sub(r"[<>]", "", str(s or ""))
+    s = re.sub(r"[\r\t]+", " ", s).strip()
+    return s[:limit]
+
+
 def upload(path, clip, privacy="public"):
-    """Apne channel par PRIVATE draft upload. Public tum Studio se khud karoge
-    (unverified API project ki uploads Google public karne nahi deta)."""
     tok = _access_token()
-    tags = " ".join("#" + h for h in clip["hashtags"])
-    desc = f"{clip['description']}\n\n{tags} #Shorts"
+    title = re.sub(r"\s+", " ", _clean(clip.get("title"), 100)) or "Clip"
+    tags = " ".join("#" + re.sub(r"[^\w]", "", h) for h in clip.get("hashtags", []) if re.sub(r"[^\w]", "", h))
+    desc = f"{_clean(clip.get('description'), 1500)}\n\n{tags} #Shorts"
     if clip.get("credit"):
-        desc += f"\n\nCredit: {clip['credit']}"
-    meta = {"snippet": {"title": clip["title"][:100], "description": desc[:4900], "categoryId": "22"},
+        desc += f"\n\nCredit: {_clean(clip['credit'], 100)}"
+    meta = {"snippet": {"title": title, "description": desc[:4500], "categoryId": "22"},
             "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}}
+    size = os.path.getsize(path)
     h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8",
-         "X-Upload-Content-Type": "video/mp4"}
-    r = requests.post("https://www.googleapis.com/upload/youtube/v3/videos",
-                      params={"uploadType": "resumable", "part": "snippet,status"}, headers=h, json=meta, timeout=60)
-    r.raise_for_status()
+         "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}
+    r = _check(requests.post("https://www.googleapis.com/upload/youtube/v3/videos",
+                             params={"uploadType": "resumable", "part": "snippet,status"}, headers=h, json=meta, timeout=60), "init")
     with open(path, "rb") as f:
-        up = requests.put(r.headers["Location"], data=f, headers={"Content-Type": "video/mp4"}, timeout=1800)
-    up.raise_for_status()
+        up = _check(requests.put(r.headers["Location"], data=f, headers={"Content-Type": "video/mp4"}, timeout=1800), "upload")
     return up.json().get("id")
 
 

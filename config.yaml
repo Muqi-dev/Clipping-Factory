@@ -36,7 +36,7 @@ telegram_send_clips: true          # TikTok manual post ke liye Telegram par bhi
 
 # ---- clips ki tadaad: video jitni lambi, utni clips ----
 minutes_per_clip: 15               # sirf viral moments: 1 ghante me ~4 clips, 30 min me ~2 (AI kam bhi de sakta hai)
-max_clips_per_video: 60
+max_clips_per_video: 80
 min_score: 8                       # AI ke 1-10 viral score se kam wali clips drop
 
 # ---- look & feel ----
@@ -68,13 +68,16 @@ refine: true                       # har clip ke liye 2nd AI pass: sahi hook se 
 jump_cuts: true                    # clip ke andar lambi khamoshi kaat do
 pause_cut_sec: 0.55
 music_lufs: -18                    # TUMHARI value. Mere hisab se -21 behtar (bolne wale se ~7 dB neeche)
-speech_lufs: -16                   # TUMHARI value. -14 social media ka standard
-music_duck_ratio: 1.5              # TUMHARI value (1.1 = lagbhag ducking nahi). Mere hisab se 2.5-3
+speech_lufs: -17                   # TUMHARI value. -14 social media ka standard
+music_duck_ratio: 1.1              # TUMHARI value (1.1 = lagbhag ducking nahi). Mere hisab se 2.5-3
 
 # ---- layout aur livestreams ----
 layout: auto                       # auto = close-up speaker ho to full-height crop, wide/IRL/task ho to split (upar scene, neeche speaker/task close-up); ya speaker / split
 long_video_minutes: 90             # isse lambi video = livestream/IRL mode (random logon par focus nahi, kam clips, split layout)
-long_minutes_per_clip: 20
+irl_minutes_per_clip: 5              # IRL/walking/live: ~5 min me 1 clip, alag alag log/jagah ki alag clips
+irl_min_score: 7
+min_clips_per_video: 1             # har video se kam az kam 1 clip (podcast/interview)
+render_buffer_clips: 9             # itni unposted clips queue me rakho (posting alag pace par: roz len(post_hours))
 irl_keywords: ["irl", "stream", "live", "walking", "vlog"]   # file name me ye lafz hon to bhi IRL mode
 
 # Facebook ko roz 1-2 posts behtar maani jati hain: sirf in slots par jaye (baqi platforms har slot par)

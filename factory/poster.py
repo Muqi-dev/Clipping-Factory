@@ -1,9 +1,11 @@
 import os, sys, json, datetime, subprocess, traceback, yaml
 from zoneinfo import ZoneInfo
 from factory import schedule, platforms, publish
+from factory.errors import Blocked
 
 POSTED = "state/posted.json"
 DL = "/tmp/clips"
+MAX_TOTAL_FAILS = 6
 SECRETS = {"youtube": "YT_REFRESH_TOKEN", "facebook": "FB_PAGE_ID + META_PAGE_TOKEN",
            "instagram": "IG_USER_ID + META_PAGE_TOKEN", "tiktok": "BUFFER_API_KEY"}
 LABEL = {"youtube": "YouTube", "facebook": "Facebook", "instagram": "Instagram", "tiktok": "TikTok"}
@@ -56,11 +58,21 @@ def post_one(p, path, clip, it, cfg):
     return getattr(platforms, p)(path, clip)
 
 
+def maybe_delete(it, rec, items, plats, cfg):
+    if plats and not rec.get("asset_deleted") and all(
+            (p in rec["done"] or rec["gave_up"].get(p) or not allowed(p, it, cfg)) for p in plats):
+        if not any(o["file"] == it["file"] and o is not it and not o["_superseded"] for o in items):
+            try:
+                gh("release", "delete-asset", "queue", it["file"], "-y")
+                rec["asset_deleted"] = True
+            except Exception as ex:
+                print("asset delete fail:", ex)
+
+
 def main():
     cfg = yaml.safe_load(open("config.yaml"))
     plats, missing = enabled(cfg)
     items = sorted(schedule.load(), key=lambda i: i["due"])
-    # same file ke duplicate entries: sirf aakhri "live", purani superseded; har entry ka alag record key
     seen = {}
     for it in items:
         seen.setdefault(it["file"], []).append(it)
@@ -69,25 +81,52 @@ def main():
             it["_key"] = f if i == 0 else f"{f}#{i}"
             it["_superseded"] = i < len(lst) - 1
     keys = {i["_key"] for i in items}
-    posted = {k: v for k, v in load_posted().items() if k in keys}
+    posted = {k: v for k, v in load_posted().items() if k in keys or k == "_meta"}
+
     nowdt = datetime.datetime.now(datetime.timezone.utc)
-    now, today = nowdt.strftime(schedule.FMT), nowdt.strftime("%Y-%m-%d")
+    now = nowdt.strftime(schedule.FMT)
+    tz = ZoneInfo(cfg["timezone"])
+    now_et = nowdt.astimezone(tz)
+    today, hhmm = now_et.strftime("%Y-%m-%d"), now_et.strftime("%H:%M")
+    meta = posted.get("_meta", {})
+    if meta.get("date") != today:
+        meta = {"date": today, "count": 0, "blocked": {}}
+    posted["_meta"] = meta
+    slots_passed = sum(1 for s in cfg["post_hours"] if s <= hhmm)
+    allowance = slots_passed - meta["count"]            # roz sirf len(post_hours) posts, har slot par ek
+    # ek file ek platform par ek hi baar (duplicate entries se dobara post nahi)
+    file_done = {}
+    for k, rec in posted.items():
+        if k != "_meta":
+            for p, v in rec.get("done", {}).items():
+                file_done.setdefault(k.split("#")[0], {})[p] = v
+
     os.makedirs(DL, exist_ok=True)
     errors, clips_posted = 0, 0
     limit = cfg.get("max_posts_per_run", 1)
-    print("Platforms:", plats, "| secret missing for:", [f"{m} ({SECRETS[m]})" for m in missing], "| now:", now)
+    print("Platforms:", plats, "| secret missing:", [f"{m} ({SECRETS[m]})" for m in missing], "| now ET:", today, hhmm,
+          "| slots passed:", slots_passed, "| posted today:", meta["count"], "| allowance:", allowance)
     for it in items:
-        if it["due"] > now or clips_posted >= limit:
+        if it["due"] > now or clips_posted >= limit or allowance <= 0:
             break
         if it["_superseded"]:
             continue
         rec = posted.setdefault(it["_key"], {"done": {}, "tries": {}})
+        rec.setdefault("fails", {})
+        rec.setdefault("gave_up", {})
         if rec.get("missing"):
             continue
+        for p, v in file_done.get(it["file"], {}).items():
+            rec["done"].setdefault(p, v)
         if rec.get("tries_date") != today:
             rec["tries"], rec["tries_date"] = {}, today
-        pending = [p for p in plats if allowed(p, it, cfg) and p not in rec["done"] and rec["tries"].get(p, 0) < 3]
+
+        def active(p):
+            return plats and allowed(p, it, cfg) and p not in rec["done"] and not rec["gave_up"].get(p)
+
+        pending = [p for p in plats if active(p) and rec["tries"].get(p, 0) < 3 and not meta["blocked"].get(p)]
         if not pending:
+            maybe_delete(it, rec, items, plats, cfg)
             continue
         path = os.path.join(DL, it["file"])
         if not os.path.exists(path):
@@ -95,7 +134,7 @@ def main():
                 gh("release", "download", "queue", "-p", it["file"], "-D", DL, "--clobber")
             except Exception as ex:
                 if "no assets match" in str(ex):
-                    rec["missing"] = True            # asset release me nahi: is clip ko chhod do, baqi queue chalti rahe
+                    rec["missing"] = True
                     publish.send_text(f"Clip skip (file release me nahi mili): {it['title']}")
                 else:
                     print("download error (agli run me dobara):", str(ex)[:200])
@@ -103,25 +142,39 @@ def main():
                 continue
         clip = {"title": it["title"], "description": it["description"], "hashtags": it["hashtags"],
                 "credit": it.get("credit", ""), "file": it["file"]}
-        errs, ok_any = {}, False
+        errs, blocked_now, ok_any = {}, {}, False
         for p in pending:
             try:
                 rec["done"][p] = str(post_one(p, path, clip, it, cfg))
+                file_done.setdefault(it["file"], {})[p] = rec["done"][p]
                 ok_any = True
                 print(f"POSTED {p}: {it['title']}")
+            except Blocked as ex:
+                meta["blocked"][p] = True
+                blocked_now[p] = str(ex)[:200]
+                print(f"BLOCKED {p} aaj ke liye:", str(ex)[:200])
             except Exception as ex:
                 errors += 1
                 rec["tries"][p] = rec["tries"].get(p, 0) + 1
-                errs[p] = str(ex)[:350]
+                rec["fails"][p] = rec["fails"].get(p, 0) + 1
+                meta.setdefault("pfail", {})[p] = meta.get("pfail", {}).get(p, 0) + 1
+                if meta["pfail"][p] >= 3:                 # aaj 3 baar fail => aaj is platform ko aur na chhedo
+                    meta["blocked"][p] = True
+                if rec["fails"][p] >= MAX_TOTAL_FAILS:
+                    rec["gave_up"][p] = True
+                errs[p] = str(ex)[:300]
                 traceback.print_exc()
             save_posted(posted)
-        # ---- Telegram status report: kahan post hui, kahan nahi ----
         lines = [("OK " if not errs else "PARTIAL " if ok_any else "FAILED ") + it["title"]]
         for p in plats:
             if not allowed(p, it, cfg):
                 lines.append(f"  [--]   {LABEL[p]}: is slot par post nahi (platform_hours)")
             elif p in rec["done"]:
                 lines.append(f"  [OK]   {LABEL[p]}: {platforms.link_for(p, rec['done'][p])}")
+            elif p in blocked_now or meta["blocked"].get(p):
+                lines.append(f"  [WAIT] {LABEL[p]}: aaj ki daily limit poori, kal dobara ({blocked_now.get(p, '')[:120]})")
+            elif rec["gave_up"].get(p):
+                lines.append(f"  [GAVE UP] {LABEL[p]}: {MAX_TOTAL_FAILS} baar fail, ab chhod di: {errs.get(p, '')}")
             elif p in errs:
                 lines.append(f"  [FAIL] {LABEL[p]} (try {rec['tries'][p]}/3): {errs[p]}")
             else:
@@ -131,13 +184,9 @@ def main():
         publish.send_clip_report(path, "\n".join(lines))
         if ok_any:
             clips_posted += 1
-        if plats and all(p in rec["done"] for p in plats if allowed(p, it, cfg)) and not rec.get("asset_deleted"):
-            if not any(o["file"] == it["file"] and o is not it and not o["_superseded"] for o in items):
-                try:
-                    gh("release", "delete-asset", "queue", it["file"], "-y")
-                    rec["asset_deleted"] = True
-                except Exception as ex:
-                    print("asset delete fail:", ex)
+            meta["count"] += 1
+            allowance -= 1
+        maybe_delete(it, rec, items, plats, cfg)
     save_posted(posted)
     try:
         names = gh("release", "view", "queue", "--json", "assets", "-q", ".assets[].name").split()
@@ -153,7 +202,7 @@ def main():
 def safe_main():
     try:
         return main()
-    except Exception as ex:                        # kuch bhi ho, Telegram par khabar aur state save
+    except Exception as ex:
         traceback.print_exc()
         publish.send_text(f"Auto Poster crash: {str(ex)[:500]}")
         return 1

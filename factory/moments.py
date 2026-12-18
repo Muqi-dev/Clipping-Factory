@@ -7,12 +7,12 @@ Pick ONLY moments that can genuinely go viral. A moment qualifies if it is one o
  2. CONTROVERSIAL / HOT TAKE - a bold opinion people will argue about or share.
  3. HEART-TOUCHING real-life advice or honest emotional moment - struggle, lesson learned, vulnerability.
 Everything else (small talk, setup, explanations, plain information, jokes that need context) is NOT viral: skip it.
-It is completely fine to return only 2-4 clips for a 1-hour video, or even none. Return at most {n}.
+A seated podcast/interview usually has only a few such moments (at least 1 per video is expected). Return at most {n}.
 Rules:
 - Each clip must be {lo}-{hi} seconds long, make sense on its own, open with a strong hook, end on a complete thought.
 - Clips must not overlap. Spread the picks across the whole video.
 - Prefer moments where ONE person is speaking powerfully. Do NOT start a clip on the interviewer/host asking a question.
-- score = 1-10 how likely it is to go viral. Only include clips you would score 8 or higher.
+- score = 1-10 how likely it is to go viral. Prefer clips you would score {min_score} or higher, but ALWAYS return at least your single best moment (even if it is not great).
 - Return ONLY a JSON array. Each item:
   {{"start": seconds, "end": seconds, "score": 8-10,
     "title": "...", "hook": "...", "description": "...", "hashtags": ["5 to 8 tags without #"],
@@ -52,9 +52,11 @@ def check_key():
 def _extra(cfg):
     if not cfg.get("_irl"):
         return ""
-    return ("NOTE: this is a LONG LIVE STREAM / IRL video (streamer may be walking, doing tasks, meeting people). "
-            "Prefer moments with a clear reaction, funny or shocking event, or a strong statement; skip idle time, "
-            "chat reading and filler. The clip may be driven by what happens on screen, not only by speech.\n\n")
+    return ("NOTE: this is an IRL / live-stream style video (the streamer may be walking between places, doing tasks, "
+            "meeting different people). Return MANY clips: one for each distinct interaction, person or location that has "
+            "a funny, shocking, emotional or high-energy moment. Prefer VARIETY (different people and places) over several "
+            "clips from the same scene. Skip idle time, chat reading and filler. Clips may be driven by what happens on screen, "
+            "not only by speech.\n\n")
 
 
 def _call(cfg, prompt):
@@ -170,27 +172,32 @@ def _parse_obj(text):
 
 def pick(segments, cfg, video_name=""):
     lo, hi = cfg["min_clip_sec"], cfg["max_clip_sec"]
+    irl = bool(cfg.get("_irl"))
+    min_score = cfg.get("irl_min_score", 7) if irl else cfg.get("min_score", 8)
     transcript = "\n".join(f"[{s['start']:.1f}] {s['text']}" for s in segments)
-    raw = _parse(_call(cfg, PROMPT.format(n=cfg["clips_per_video"], lo=lo, hi=hi, t=transcript, name=video_name, extra=_extra(cfg))))
-    clips = []
-    for c in sorted(raw, key=lambda x: -float(x.get("score", 0))):
+    raw = _parse(_call(cfg, PROMPT.format(n=cfg["clips_per_video"], lo=lo, hi=hi, t=transcript, name=video_name,
+                                          extra=_extra(cfg), min_score=min_score)))
+    cands = []
+    for c in sorted(raw, key=lambda x: -float(x.get("score", 0) or 0)):
         try:
             snapped = _snap(c, segments, lo, hi)
         except (KeyError, ValueError, TypeError):
             continue
         if not snapped:
             continue
-        if float(c.get("score", 0)) < cfg.get("min_score", 0):
-            continue
         st, en = snapped
-        if any(st < k["end"] and en > k["start"] for k in clips):
+        if any(st < k["end"] and en > k["start"] for k in cands):
             continue
-        clips.append({"start": st, "end": en, "score": c.get("score", 0),
+        cands.append({"start": st, "end": en, "score": float(c.get("score", 0) or 0),
                       "title": str(c.get("title", "Clip"))[:100],
                       "hook": str(c.get("hook") or c.get("title", ""))[:80],
                       "emojis": _emojis(c),
                       "description": str(c.get("description", "")),
                       "hashtags": [str(h).lstrip("#").replace(" ", "") for h in c.get("hashtags", [])][:8]})
+    clips = [c for c in cands if c["score"] >= min_score]
+    if not clips and cands:                      # har video se kam az kam 1 (sab se behtar) clip
+        clips = cands[:cfg.get("min_clips_per_video", 1)]
+    best = list(clips)
     if cfg.get("refine", True):
         out = []
         for c in clips:
@@ -199,4 +206,6 @@ def pick(segments, cfg, video_name=""):
             if r and not any(r["start"] < k["end"] and r["end"] > k["start"] for k in out):
                 out.append(r)
         clips = out
+    if not clips and best:                       # refine ne sab radd kar di to bhi sab se achhi 1 rakho
+        clips = best[:cfg.get("min_clips_per_video", 1)]
     return clips

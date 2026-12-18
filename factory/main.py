@@ -67,9 +67,12 @@ def main():
     schedule.save(sched)
     errors = 0
     done_msgs = []
-    budget = cfg["max_clips_per_day"] - st["daily"].get(today, 0)
+    posted = json.load(open("state/posted.json")) if os.path.exists("state/posted.json") else {}
+    pending = sum(1 for i in sched if not posted.get(i["file"], {}).get("done"))
+    budget = max(0, cfg.get("render_buffer_clips", 9) - pending)     # posting alag pace par hoti hai; render sirf buffer bharta hai
+    print(f"Queue me {pending} unposted clips, buffer {cfg.get('render_buffer_clips', 9)} -> render budget {budget}")
     if budget <= 0:
-        print("Aaj ka clip quota poora.")
+        print("Buffer bhara hua hai, aaj render nahi.")
         save(st)
         return 0
     os.makedirs("state/plans", exist_ok=True)
@@ -98,8 +101,8 @@ def main():
                 is_long = dur_min >= cfg.get("long_video_minutes", 90)
                 irl = is_long or any(k in it["name"].lower() for k in cfg.get("irl_keywords", []))
                 cfg["_irl"] = irl
-                per = cfg.get("long_minutes_per_clip", 6) if is_long else cfg.get("minutes_per_clip", 2.0)
-                cfg["clips_per_video"] = max(3, min(cfg.get("max_clips_per_video", 60), round(dur_min / per)))
+                per = cfg.get("irl_minutes_per_clip", 5) if irl else cfg.get("minutes_per_clip", 15)
+                cfg["clips_per_video"] = max(2, min(cfg.get("max_clips_per_video", 80), round(dur_min / per)))
                 print(f"Video {dur_min:.0f} min | irl/stream mode={irl} -> AI se max {cfg['clips_per_video']} clips maange")
                 clips = moments.pick(segs, cfg, it["name"])
                 if not clips:

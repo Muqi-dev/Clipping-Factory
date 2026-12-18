@@ -1,4 +1,5 @@
 import os, time, json, base64, datetime, requests
+from factory.errors import Blocked
 
 GRAPH = "https://graph.facebook.com/v25.0"
 RUPLOAD = "https://rupload.facebook.com/ig-api-upload/v25.0"
@@ -165,7 +166,10 @@ def tiktok(path, clip, due=None):
                                                    json.dumps(due_s), json.dumps(asset_id))
     res = _bq(key, m)["createPost"]
     if not res.get("post"):
-        raise RuntimeError("Buffer: " + str(res.get("message", res)))
+        msg = str(res.get("message", res))
+        if "maximum number" in msg.lower() or "already scheduled" in msg.lower() or "limit" in msg.lower():
+            raise Blocked("Buffer: " + msg)
+        raise RuntimeError("Buffer: " + msg)
     return res["post"]["id"]
 
 
