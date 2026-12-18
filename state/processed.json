@@ -14,13 +14,21 @@
    "name": "OpenAI CEO on Where AI Takes Us Next.mp4",
    "clips": 21,
    "date": "2026-12-17"
+  },
+  "drive:1h3byUmtzysMLaROCs3yn87vc6M2Qtc3_": {
+   "name": "day Tiktok streaming farm EP. 5.mp4",
+   "clips": 3,
+   "date": "2026-12-18"
   }
  },
  "daily": {
   "2026-12-15": 10,
   "2026-12-16": 10,
-  "2026-12-17": 10
+  "2026-12-17": 10,
+  "2026-12-18": 3
  },
- "fails": {},
- "fails_date": "2026-12-17"
+ "fails": {
+  "drive:1EImvCldKXXYPj4F_y-8D_TCbUvxs4qUi": 1
+ },
+ "fails_date": "2026-12-18"
 }
