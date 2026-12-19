@@ -1,7 +1,19 @@
 {
  "_meta": {
   "date": "2026-12-19",
-  "count": 1,
+  "count": 2,
   "blocked": {}
+ },
+ "cc6655c63e759.mp4": {
+  "done": {
+   "youtube": "gkNcMhSjmCg",
+   "instagram": "18021367745752052",
+   "tiktok": "6b26f80ecdca2b4c2a3d8b99"
+  },
+  "tries": {},
+  "fails": {},
+  "gave_up": {},
+  "tries_date": "2026-12-19",
+  "asset_deleted": true
  }
 }
