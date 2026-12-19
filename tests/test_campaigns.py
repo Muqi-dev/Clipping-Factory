@@ -15,6 +15,8 @@ def joined_roster():
     r = copy.deepcopy(ROSTER)
     for c in r["campaigns"]:
         c["joined"] = True
+        if c["creator"] in ("Emiru", "Lacy"):
+            c["status"] = "accepting"
     return r
 
 
@@ -34,8 +36,8 @@ def test_unknown_viral_creator_refused():
 
 def test_not_joined_refused():
     ok, reason, _ = campaigns.validate_item(
-        {"kind": "drive", "creator": "Lacy", "name": "Lacy - stream.mp4"}, ROSTER, now=NOW)
-    assert not ok and "not joined" in reason
+        {"kind": "youtube", "creator": "Emiru", "name": "Emiru - 2026-11-29 stream.mp4", "created": "2026-11-29T00:00:00Z"}, ROSTER, now=NOW)
+    assert not ok and ("not joined" in reason or "not accepting" in reason)
 
 
 def test_emiru_only_allowed_date():

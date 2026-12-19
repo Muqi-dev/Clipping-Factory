@@ -78,8 +78,11 @@ irl_minutes_per_clip: 5              # IRL/walking/live: ~5 min me 1 clip, alag 
 irl_min_score: 7
 min_clips_per_video: 1             # har video se kam az kam 1 clip (podcast/interview)
 render_buffer_clips: 9             # itni unposted clips queue me rakho (posting alag pace par: roz len(post_hours))
-irl_keywords: ["irl", "stream", "live", "walking", "vlog"]   # file name me ye lafz hon to bhi IRL mode
+irl_keywords: ["irl", "stream", "live", "walking", "vlog", "tour"]   # file name me ye lafz hon to bhi IRL mode
 
 # Facebook ko roz 1-2 posts behtar maani jati hain: sirf in slots par jaye (baqi platforms har slot par)
 platform_hours:
   facebook: ["12:00", "20:00"]
+
+max_runtime_minutes: 240           # is se zyada ho jaye to nayi video shuru nahi (job limit se bachne ke liye)
+expire_days: 7                     # itni purani unposted clips post nahi hongi, Releases se hat jayengi

@@ -7,7 +7,7 @@ def transcribe(path, model_name="base", language=None):
     out = []
     for s in segs:
         out.append({
-            "start": s.start, "end": s.end, "text": s.text.strip(),
-            "words": [{"w": w.word.strip(), "s": w.start, "e": w.end} for w in (s.words or []) if w.word.strip()],
+            "start": float(s.start), "end": float(s.end), "text": s.text.strip(),
+            "words": [{"w": w.word.strip(), "s": float(w.start), "e": float(w.end)} for w in (s.words or []) if w.word.strip()],
         })
     return out
