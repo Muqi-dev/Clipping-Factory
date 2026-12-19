@@ -1,0 +1,57 @@
+# Copy this file to .github/workflows/factory.yml (GitHub App lacks workflows permission to write it directly).
+name: Clipping Factory (render)
+on:
+  schedule:
+    - cron: "30 2 * * *"
+    - cron: "30 8 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: factory-render
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Free disk space (lambi streams ke liye)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-montserrat fonts-dejavu-core fonts-noto-color-emoji
+      - run: pip install -U -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-models-v1
+      - name: Run factory (Tier A gate + existing Drive inbox, one shared queue)
+        run: python -m factory.main_tier_a
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "factory-bot"
+          git config user.email "factory-bot@users.noreply.github.com"
+          git add -A state/
+          git diff --cached --quiet || git commit -m "render state"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
