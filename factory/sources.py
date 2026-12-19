@@ -178,28 +178,25 @@ def discover(cfg, done):
     return items
 
 
-BOT_CHECK_MARKERS = ("sign in to confirm", "not a bot", "confirm you're not a bot",
-                     "confirm you’re not a bot", "bot-check", "captcha")
-
-
-def is_bot_check(ex):
-    """True for YouTube's datacenter-IP bot wall (transient, source-specific)."""
-    msg = str(ex).lower()
-    return any(m in msg for m in BOT_CHECK_MARKERS)
-
-
 def _dl_youtube(item, dest_dir, cfg):
     import yt_dlp
-    base = {"format": "bv*[height<=1080]+ba/b[height<=1080]/b", "merge_output_format": "mp4",
-            "outtmpl": os.path.join(dest_dir, "source.%(ext)s"), "quiet": True, "noplaylist": True}
-    # GitHub runner IPs hit YouTube's bot wall on the default web client.
-    # Alternate player clients often pass; try each before giving up.
-    clients = [None, ["android"], ["ios"], ["tv"], ["web_safari"]]
-    last = None
+    # Run #24 (2026-12-20): GitHub Actions IPs hit YouTube's
+    # "Sign in to confirm you're not a bot" wall on the default client for
+    # every Lacy video, so zero campaign clips rendered. Try alternative
+    # player clients in turn (some are gated less aggressively per IP),
+    # pace requests, and force IPv4. No cookies/account involved.
+    clients = [None, "android_vr", "tv", "mweb", "ios", "web_safari"]
+    last_err = None
     for client in clients:
-        opts = dict(base)
+        for f in os.listdir(dest_dir):
+            if f.startswith("source."):
+                os.remove(os.path.join(dest_dir, f))
+        opts = {"format": "bv*[height<=1080]+ba/b[height<=1080]/b", "merge_output_format": "mp4",
+                "outtmpl": os.path.join(dest_dir, "source.%(ext)s"), "quiet": True, "noplaylist": True,
+                "sleep_interval_requests": 2, "sleep_interval": 3, "max_sleep_interval": 8,
+                "force_ipv4": True, "retries": 3, "fragment_retries": 3}
         if client:
-            opts["extractor_args"] = {"youtube": {"player_client": client}}
+            opts["extractor_args"] = {"youtube": {"player_client": [client]}}
         try:
             with yt_dlp.YoutubeDL(opts) as y:
                 info = y.extract_info(item["url"], download=False)
@@ -210,18 +207,15 @@ def _dl_youtube(item, dest_dir, cfg):
                 y.download([item["url"]])
             for f in os.listdir(dest_dir):
                 if f.startswith("source."):
+                    print(f"[youtube] downloaded via client={client or 'default'}: {item['name']}")
                     return os.path.join(dest_dir, f)
             raise RuntimeError("yt-dlp ne file nahi di")
         except (NotReady, Skip):
             raise
         except Exception as ex:
-            last = ex
-            if is_bot_check(ex):
-                print(f"YouTube bot-check (client={client or 'default'}), agla client try: {item['name']}")
-                continue
-            raise
-    # All clients bot-blocked: transient skip, never fail the whole run.
-    raise NotReady(f"YouTube bot-check, agli run me dobara: {item['name']}") from last
+            last_err = ex
+            print(f"[youtube] client={client or 'default'} fail ({str(ex)[:160]}); agla client try karte hain")
+    raise last_err
 
 
 def _dl_url(url, dest):

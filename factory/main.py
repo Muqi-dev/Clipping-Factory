@@ -95,11 +95,13 @@ def main():
         urgent = bool(_camp.urgent_campaigns(_camp.load_roster()))
     except Exception as ex:
         print("[campaign-priority] roster check failed:", ex)
+    base_budget = budget
     if urgent or os.environ.get("CAMPAIGN_ONLY") == "1":
         reserve = int(os.environ.get("CAMPAIGN_RESERVE_CLIPS", "6"))
         if budget < reserve:
             print(f"[campaign-priority] urgent campaign: render budget {budget} -> {reserve}")
             budget = reserve
+    noncampaign_rendered = 0
     print(f"Queue me {pending} unposted clips, buffer {cfg.get('render_buffer_clips', 9)} -> render budget {budget}")
     if budget <= 0:
         print("Buffer bhara hua hai, aaj render nahi.")
@@ -108,15 +110,6 @@ def main():
     os.makedirs("state/plans", exist_ok=True)
     items = sorted(sources.discover(cfg, st["videos"]), key=sort_key(cfg))
     print(f"Queue me {len(items)} video(s)")
-    # Urgent deadline campaign: render ONLY campaign sources this run.
-    # Drive backlog stays untouched for later runs (never deleted), but it
-    # must not consume the reserved budget/slots before the pool closes.
-    if urgent or os.environ.get("CAMPAIGN_ONLY") == "1":
-        camp = [i for i in items if i.get("campaign_id")]
-        if camp:
-            print(f"[campaign-priority] urgent campaign: {len(camp)} campaign source(s) pehle, "
-                  f"{len(items) - len(camp)} Drive/backlog agli run me")
-            items = camp
     for it in items:
         if budget <= 0:
             break
@@ -124,6 +117,14 @@ def main():
             print("Waqt ki had (max_runtime_minutes), baqi videos agli run me.")
             break
         if st["fails"].get(it["id"], 0) >= 3:
+            continue
+        # Reserve clips are for the urgent campaign ONLY. Run #24 proved the
+        # failure mode: every Lacy download hit YouTube's bot check, then
+        # Drive backlog silently consumed the whole reserve and queued
+        # non-campaign clips past the pool close. Non-campaign sources may
+        # only use the original (pre-reserve) budget.
+        if urgent and not it.get("campaign_id") and noncampaign_rendered >= base_budget:
+            print(f"[campaign-priority] SKIP non-campaign (reserve protected): {it['name']}")
             continue
         shutil.rmtree(WORK, ignore_errors=True)
         os.makedirs(WORK)
@@ -202,6 +203,8 @@ def main():
                     publish.send_video(out, c)
                 plan["next"] += 1
                 rendered_this_item += 1
+                if not it.get("campaign_id"):
+                    noncampaign_rendered += 1
                 budget -= 1
                 st["daily"][today] = st["daily"].get(today, 0) + 1
                 dump(plan, pp)
@@ -218,17 +221,12 @@ def main():
             publish.send_text("Gemini quota beech run me khatam ho gayi; baqi videos kal. (GEMINI_API_KEY_2 se zyada quota mil sakti hai)")
             break
         except sources.NotReady as ex:
-            # Includes YouTube bot-check: skip this source, keep rendering
-            # the rest, and do not fail the run or burn a fail count.
-            print("Abhi ready nahi (skip, run jaari):", ex)
+            print("Abhi ready nahi:", ex)
         except sources.Skip as ex:
             print("Skip:", ex)
             st["videos"][it["id"]] = {"name": it["name"], "clips": 0, "skipped": str(ex), "date": today}
             save(st)
         except Exception as ex:
-            if sources.is_bot_check(ex):
-                print(f"YouTube bot-check skip [{it['name']}]: {ex}")
-                continue
             errors += 1
             traceback.print_exc()
             st["fails"][it["id"]] = st["fails"].get(it["id"], 0) + 1
