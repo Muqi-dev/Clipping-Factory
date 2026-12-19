@@ -1,3 +1,4 @@
+# Copy this file to .github/workflows/factory.yml (GitHub App lacks workflows permission to write it directly).
 name: Clipping Factory (render)
 on:
   schedule:
@@ -33,12 +34,13 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: whisper-models-v1
-      - name: Run factory
-        run: python -m factory.main
+      - name: Run factory (Tier A gate + existing Drive inbox, one shared queue)
+        run: python -m factory.main_tier_a
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
@@ -49,8 +51,8 @@ jobs:
       - name: Save state
         if: always()
         run: |
-          git config user.name "factory-bot"
-          git config user.email "factory-bot@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A state/
           git diff --cached --quiet || git commit -m "render state"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
