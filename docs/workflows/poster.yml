@@ -1,0 +1,48 @@
+# Copy this file to .github/workflows/poster.yml (GitHub App lacks workflows permission to write it directly).
+name: Auto Poster
+on:
+  schedule:
+    # US posting window (ET 09:00-23:59, EST/EDT dono cover) - har ghante :05 par
+    - cron: "5 13-23,0-4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: factory-poster
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pyyaml
+      - name: Install ffmpeg for QC probe
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Post due clips (shared Drive + Tier A queue, US slots)
+        run: python -m factory.poster_tier_a
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_ORG_ID: ${{ secrets.BUFFER_ORG_ID }}
+          BUFFER_TIKTOK_CHANNEL_ID: ${{ secrets.BUFFER_TIKTOK_CHANNEL_ID }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "factory-bot"
+          git config user.email "factory-bot@users.noreply.github.com"
+          git add -A state/
+          git diff --cached --quiet || git commit -m "posted state"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
