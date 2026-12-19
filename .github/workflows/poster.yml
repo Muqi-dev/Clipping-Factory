@@ -1,3 +1,4 @@
+# Copy this file to .github/workflows/poster.yml (GitHub App lacks workflows permission to write it directly).
 name: Auto Poster
 on:
   schedule:
@@ -19,10 +20,12 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install requests pyyaml
-      - name: Post due clips
-        run: python -m factory.poster
+      - name: Install ffmpeg for QC probe
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Post due clips (shared Drive + Tier A queue, US slots)
+        run: python -m factory.poster_tier_a
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -38,8 +41,8 @@ jobs:
       - name: Save state
         if: always()
         run: |
-          git config user.name "factory-bot"
-          git config user.email "factory-bot@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A state/
           git diff --cached --quiet || git commit -m "posted state"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
