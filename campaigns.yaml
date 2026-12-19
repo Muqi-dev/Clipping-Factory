@@ -1,0 +1,138 @@
+# Tier A campaign roster for NovaClip / Clipping-Factory.
+# HARD RULE: a creator is usable ONLY while a live clipping campaign (or written
+# permission recorded in approved_creators.yaml) covers the exact footage.
+# Campaign status/budgets change hourly - recheck the campaign page before
+# flipping `joined: true`, and update status/budget/end_date when they change.
+# `joined: false` = Muqeet has not yet joined the campaign / linked accounts on
+# Content Rewards, so the gate refuses to clip for it (no permission, no clip).
+settings:
+  max_clips_per_source: 3        # per source video, stops one VOD flooding the feed
+  max_clips_per_creator_per_day: 2
+  low_queue_threshold: 3         # Telegram alert below this many unposted clips
+  qc:
+    min_duration_sec: 18
+    max_duration_sec: 62
+    min_width: 720
+    min_height: 1280
+    require_audio: true
+
+campaigns:
+  - id: lacy-reach-pool-2026-12
+    creator: "Lacy"
+    aliases: ["lacy"]
+    platform_source: "Lacy social accounts (TikTok/IG/YT) per campaign brief"
+    status: accepting            # rechecked 2026-12-19
+    joined: true                 # joined on Content Rewards 2026-12-19
+    campaign_url: "https://contentrewards.com/c/campaigns/dc7183a8-7779-4b54-99a8-b7ac8c8452ec"
+    rules_url: "https://reachclipping.com/Lacy"
+    pool_usd: 25000
+    budget_remaining_usd: null   # prize pool, split by views
+    rate_per_1k_usd: null
+    end_date: "2026-12-21"
+    allowed_footage: "Content from Lacy's social media accounts, per rules page"
+    allowed_dates: []            # empty = brief scope, not date-limited
+    caption_requirements: ["Credit: Lacy"]
+    submit_window_minutes: 30
+
+  - id: emiru-reach-2026-11-29
+    creator: "Emiru"
+    aliases: ["emiru", "extraemily", "extra emily"]
+    status: not_accepting        # Join disabled 2026-12-19, brand reviewing clips
+    joined: false
+    campaign_url: "https://contentrewards.com/c/campaigns/71fd4b6c-f7d6-457f-a18d-843e3f8cc620"
+    rules_url: "https://reachclipping.com/Emiru"
+    budget_remaining_usd: 1204   # of 7500, rechecked 2026-12-19
+    rate_per_1k_usd: 2.00
+    min_payout_usd: 20
+    end_date: null
+    allowed_footage: "ONLY Emiru / ExtraEmily streams on 2026-11-29 (resources linked in campaign)"
+    allowed_dates: ["2026-11-29"]
+    caption_requirements: ["Credit: Emiru"]
+    submit_window_minutes: 30
+
+  - id: nogla-reach-2026-11
+    creator: "Nogla"
+    aliases: ["nogla", "pastaroniravioli", "emerome", "moomooclover"]
+    status: accepting
+    joined: true                 # joined on Content Rewards 2026-12-19
+    campaign_url: "https://contentrewards.com/c/campaigns/ae573d30-b451-4d3b-ac9b-2cd3f72edd11"
+    rules_url: "https://reachclipping.com/Nogla"
+    budget_remaining_usd: 1469   # of 5000, rechecked 2026-12-19
+    rate_per_1k_usd: 2.00
+    min_payout_usd: 20
+    end_date: null
+    allowed_footage: "ONLY Nogla+Pastaroniravioli 2026-11-11/14 VODs or Emerome+MoomooClover 2026-11-11/18 VODs"
+    allowed_dates: ["2026-11-11", "2026-11-14", "2026-11-18"]
+    caption_requirements: ["Credit: Nogla"]
+    submit_window_minutes: 30
+
+  - id: sypherpk-reach-2026-11-15
+    creator: "SypherPK"
+    aliases: ["sypherpk", "sypher", "maddynf"]
+    status: accepting
+    joined: true                 # joined on Content Rewards 2026-12-19
+    campaign_url: "https://contentrewards.com/c/campaigns/f2c529a0-6777-4e8a-b50b-4c8bd4e4d90f"
+    rules_url: null
+    budget_remaining_usd: 215    # of 7500, almost full, rechecked 2026-12-19
+    rate_per_1k_usd: 2.00
+    min_payout_usd: 20
+    end_date: null
+    allowed_footage: "ONLY Sypher / Replays / Maddynf VODs from 2026-11-15 stream"
+    allowed_dates: ["2026-11-15"]
+    caption_requirements: ["Credit: SypherPK"]
+    submit_window_minutes: 30
+
+  - id: silky-reach-pool
+    creator: "Silky"
+    aliases: ["silky", "yungsilk"]
+    status: accepting
+    joined: true                 # joined on Content Rewards 2026-12-19
+    campaign_url: "https://contentrewards.com/c/campaigns/37f68297-664c-4820-a020-9bbb4a703bf9"
+    rules_url: "https://reachclipping.com/Silky"
+    pool_usd: 7500
+    budget_remaining_usd: null
+    rate_per_1k_usd: null
+    end_date: null
+    allowed_footage: "Silky content per rules page (Twitch/TikTok/IG/YT links in campaign)"
+    allowed_dates: []
+    caption_requirements: ["Credit: Silky"]
+    submit_window_minutes: 30
+
+  # --- Excluded until a new live campaign opens (gate refuses these) ---
+  - id: tjr-reach-paused
+    creator: "TJR"
+    aliases: ["tjr"]
+    status: paused               # $0 remaining, rechecked 2026-12-19
+    joined: false
+    campaign_url: "https://contentrewards.com/c/campaigns/a2730f07-3202-4e24-8b92-9d7a34e29383"
+    budget_remaining_usd: 0
+    rate_per_1k_usd: 0.30
+    allowed_footage: "none while paused"
+    allowed_dates: []
+    caption_requirements: ["#TJR"]
+    submit_window_minutes: 30
+
+  - id: core-gentle-monster-closed
+    creator: "CORE"
+    aliases: ["coreboys", "core boys"]
+    status: not_accepting        # rechecked 2026-12-19
+    joined: false
+    campaign_url: "https://contentrewards.com/c/campaigns/a653485c-cee6-491f-92ea-9dd089eb3de9"
+    budget_remaining_usd: 54821
+    rate_per_1k_usd: 1.25
+    allowed_footage: "none while not accepting clips"
+    allowed_dates: []
+    caption_requirements: []
+    submit_window_minutes: 30
+
+  - id: ishowspeed-expedia-paused
+    creator: "IShowSpeed"
+    aliases: ["ishowspeed", "speed"]
+    status: paused               # covered ONLY 2026-11-06 stream; paused 2026-12-15
+    joined: false
+    campaign_url: null
+    budget_remaining_usd: 7160
+    allowed_footage: "none while paused (was 2026-11-06 stream only)"
+    allowed_dates: ["2026-11-06"]
+    caption_requirements: ["Credit: IShowSpeed"]
+    submit_window_minutes: 30

@@ -1,0 +1,24 @@
+# Copy this file to .github/workflows/campaign-preflight.yml (GitHub App lacks workflows permission to write it directly).
+name: Tier A campaign preflight (dry run)
+on:
+  schedule:
+    - cron: "15 1 * * *"
+    - cron: "15 13 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pyyaml
+      - name: Campaign roster + queue preflight (posts nothing)
+        run: python -m factory.preflight --telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

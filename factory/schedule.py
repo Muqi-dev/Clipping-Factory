@@ -10,8 +10,11 @@ def load():
 
 
 def save(items):
-    with open(PATH, "w") as f:
-        json.dump(items, f, indent=1)
+    tmp = PATH + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(items, f, indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
+        f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, PATH)
 
 
 def prune(items, days=3):

@@ -16,8 +16,11 @@ def load_posted():
 
 
 def save_posted(p):
-    with open(POSTED, "w") as f:
-        json.dump(p, f, indent=1)
+    tmp = POSTED + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(p, f, indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
+        f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, POSTED)
 
 
 def enabled(cfg):
@@ -101,6 +104,7 @@ def main():
             for p, v in rec.get("done", {}).items():
                 file_done.setdefault(k.split("#")[0], {})[p] = v
 
+    expire_cut = (nowdt - datetime.timedelta(days=cfg.get("expire_days", 7))).strftime(schedule.FMT)
     os.makedirs(DL, exist_ok=True)
     errors, clips_posted = 0, 0
     limit = cfg.get("max_posts_per_run", 1)
@@ -109,7 +113,7 @@ def main():
     for it in items:
         if it["due"] > now or clips_posted >= limit or allowance <= 0:
             break
-        if it["_superseded"]:
+        if it["_superseded"] or it["due"] < expire_cut:
             continue
         rec = posted.setdefault(it["_key"], {"done": {}, "tries": {}})
         rec.setdefault("fails", {})
@@ -190,7 +194,7 @@ def main():
     save_posted(posted)
     try:
         names = gh("release", "view", "queue", "--json", "assets", "-q", ".assets[].name").split()
-        keep = {i["file"] for i in items}
+        keep = {i["file"] for i in items if i["due"] >= expire_cut}
         for n in names:
             if n not in keep:
                 gh("release", "delete-asset", "queue", n, "-y")

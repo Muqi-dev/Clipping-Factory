@@ -1,7 +1,17 @@
-import os, sys, json, math, shutil, hashlib, datetime, traceback, subprocess, yaml
+import os, re, sys, json, math, time, shutil, hashlib, datetime, traceback, subprocess, yaml
 from factory import sources, transcribe, moments, render, publish, schedule
+from factory.errors import QuotaExceeded
+
+_JD = lambda o: o.item() if hasattr(o, 'item') else str(o)
 
 STATE = "state/processed.json"
+def _atomic_json(obj, path, **kw):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(obj, f, **kw)
+        f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, path)
+
 WORK = "/tmp/work"
 
 
@@ -14,8 +24,7 @@ def load():
 
 
 def save(s):
-    with open(STATE, "w") as f:
-        json.dump(s, f, indent=1)
+    _atomic_json(s, STATE, indent=1, default=_JD)
 
 
 def plan_path(item_id):
@@ -23,8 +32,7 @@ def plan_path(item_id):
 
 
 def dump(obj, path):
-    with open(path, "w") as f:
-        json.dump(obj, f)
+    _atomic_json(obj, path, default=_JD)
 
 
 def sort_key(cfg):
@@ -54,7 +62,13 @@ def main():
     cfg = yaml.safe_load(open("config.yaml"))
     cfg["max_clips_per_day"] = len(cfg["post_hours"])
     publish.check()
-    key_err = moments.check_key()
+    try:
+        key_err = moments.check_key(cfg)
+    except QuotaExceeded as ex:
+        print("Gemini quota khatam:", ex)
+        publish.send_text("Gemini ki free quota abhi sab keys/models par khatam hai, is run me kuch process nahi hua "
+                          "(kal dobara chalega). Hal: dusre Google project ki key GEMINI_API_KEY_2 secret me daalo.")
+        return 0
     if key_err:
         print("ERROR:", key_err)
         publish.send_text("Factory ruki: " + key_err + " (naya key AI Studio se banao aur GitHub secret GEMINI_API_KEY update karo)")
@@ -67,6 +81,7 @@ def main():
     schedule.save(sched)
     errors = 0
     done_msgs = []
+    t0 = time.time()
     posted = json.load(open("state/posted.json")) if os.path.exists("state/posted.json") else {}
     pending = sum(1 for i in sched if not posted.get(i["file"], {}).get("done"))
     budget = max(0, cfg.get("render_buffer_clips", 9) - pending)     # posting alag pace par hoti hai; render sirf buffer bharta hai
@@ -81,6 +96,9 @@ def main():
     for it in items:
         if budget <= 0:
             break
+        if (time.time() - t0) / 60 > cfg.get("max_runtime_minutes", 240):
+            print("Waqt ki had (max_runtime_minutes), baqi videos agli run me.")
+            break
         if st["fails"].get(it["id"], 0) >= 3:
             continue
         shutil.rmtree(WORK, ignore_errors=True)
@@ -89,20 +107,28 @@ def main():
         try:
             src, plan = None, None
             if os.path.exists(pp):
-                plan = json.load(open(pp))
-                cfg["_irl"] = plan.get("irl", False)
-            else:
+                try:
+                    plan = json.load(open(pp))
+                except (json.JSONDecodeError, UnicodeDecodeError) as ex:
+                    bad = pp + ".bad"
+                    os.replace(pp, bad)
+                    print(f"Kharab plan quarantine: {bad} ({ex}); dobara plan banega")
+                    plan = None
+                if plan is not None:
+                    cfg["_irl"] = plan.get("irl", False)
+            if plan is None:
                 print("Naya video, plan banate hain:", it["name"])
                 src = sources.fetch(it, WORK, cfg)
                 segs = transcribe.transcribe(src, cfg["whisper_model"], cfg["whisper_language"])
                 if not segs:
                     raise RuntimeError("Transcript khali")
                 dur_min = segs[-1]["end"] / 60
-                is_long = dur_min >= cfg.get("long_video_minutes", 90)
-                irl = is_long or any(k in it["name"].lower() for k in cfg.get("irl_keywords", []))
+                dur_min = float(dur_min)
+                kw = "|".join(re.escape(k) + (r"\w*" if k == "stream" else "") for k in cfg.get("irl_keywords", []))
+                irl = bool(kw and re.search(r"\b(" + kw + r")\b", it["name"].lower()))
                 cfg["_irl"] = irl
-                per = cfg.get("irl_minutes_per_clip", 5) if irl else cfg.get("minutes_per_clip", 15)
-                cfg["clips_per_video"] = max(2, min(cfg.get("max_clips_per_video", 80), round(dur_min / per)))
+                cfg["clips_per_video"] = max(3, min(cfg.get("max_clips_per_video", 80),
+                                                    round(dur_min / cfg.get("irl_minutes_per_clip", 5))))
                 print(f"Video {dur_min:.0f} min | irl/stream mode={irl} -> AI se max {cfg['clips_per_video']} clips maange")
                 clips = moments.pick(segs, cfg, it["name"])
                 if not clips:
@@ -114,7 +140,7 @@ def main():
                 for c in clips:
                     c["words"] = [w for s in segs for w in s["words"]
                                   if w["s"] >= c["start"] - 0.05 and w["e"] <= c["end"] + 0.05]
-                plan = {"name": it["name"], "clips": clips, "next": 0, "irl": cfg.get("_irl", False)}
+                plan = {"name": it["name"], "clips": clips, "next": 0, "irl": bool(cfg.get("_irl", False))}
                 dump(plan, pp)
                 days = math.ceil(len(clips) / cfg["max_clips_per_day"])
                 publish.send_text(f"Plan ready: {it['name']} -> {len(clips)} clips (~{days} din)")
@@ -154,6 +180,10 @@ def main():
                 os.remove(pp)
                 sources.cleanup(it, cfg)
                 done_msgs.append(f"{it['name']}  ({len(plan['clips'])} clips)")
+        except QuotaExceeded as ex:
+            print("Gemini quota khatam beech me:", ex)
+            publish.send_text("Gemini quota beech run me khatam ho gayi; baqi videos kal. (GEMINI_API_KEY_2 se zyada quota mil sakti hai)")
+            break
         except sources.NotReady as ex:
             print("Abhi ready nahi:", ex)
         except sources.Skip as ex:
