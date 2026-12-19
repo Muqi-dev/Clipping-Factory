@@ -1,0 +1,36 @@
+name: Muse Handler Report (Telegram)
+
+on:
+  push:
+    paths:
+      - handler-report.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send handler report to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request, urllib.parse
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip().strip("\"'")
+          chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip().strip("\"'")
+          if not token or not chat:
+              raise SystemExit("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID secret missing")
+          with open("handler-report.md", encoding="utf-8") as f:
+              body = f.read().strip()
+          text = "Muse Handler Report\n\n" + body
+          for i in range(0, len(text), 4000):
+              data = urllib.parse.urlencode({"chat_id": chat, "text": text[i:i+4000]}).encode()
+              req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data)
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  print(r.status)
+          PY
