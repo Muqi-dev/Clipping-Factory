@@ -178,21 +178,50 @@ def discover(cfg, done):
     return items
 
 
+BOT_CHECK_MARKERS = ("sign in to confirm", "not a bot", "confirm you're not a bot",
+                     "confirm you’re not a bot", "bot-check", "captcha")
+
+
+def is_bot_check(ex):
+    """True for YouTube's datacenter-IP bot wall (transient, source-specific)."""
+    msg = str(ex).lower()
+    return any(m in msg for m in BOT_CHECK_MARKERS)
+
+
 def _dl_youtube(item, dest_dir, cfg):
     import yt_dlp
-    opts = {"format": "bv*[height<=1080]+ba/b[height<=1080]/b", "merge_output_format": "mp4",
+    base = {"format": "bv*[height<=1080]+ba/b[height<=1080]/b", "merge_output_format": "mp4",
             "outtmpl": os.path.join(dest_dir, "source.%(ext)s"), "quiet": True, "noplaylist": True}
-    with yt_dlp.YoutubeDL(opts) as y:
-        info = y.extract_info(item["url"], download=False)
-        if info.get("live_status") in ("is_live", "is_upcoming", "post_live"):
-            raise NotReady("live/upcoming")
-        if (info.get("duration") or 0) < cfg["min_source_minutes"] * 60:
-            raise Skip("source bohat chhota / Short")
-        y.download([item["url"]])
-    for f in os.listdir(dest_dir):
-        if f.startswith("source."):
-            return os.path.join(dest_dir, f)
-    raise RuntimeError("yt-dlp ne file nahi di")
+    # GitHub runner IPs hit YouTube's bot wall on the default web client.
+    # Alternate player clients often pass; try each before giving up.
+    clients = [None, ["android"], ["ios"], ["tv"], ["web_safari"]]
+    last = None
+    for client in clients:
+        opts = dict(base)
+        if client:
+            opts["extractor_args"] = {"youtube": {"player_client": client}}
+        try:
+            with yt_dlp.YoutubeDL(opts) as y:
+                info = y.extract_info(item["url"], download=False)
+                if info.get("live_status") in ("is_live", "is_upcoming", "post_live"):
+                    raise NotReady("live/upcoming")
+                if (info.get("duration") or 0) < cfg["min_source_minutes"] * 60:
+                    raise Skip("source bohat chhota / Short")
+                y.download([item["url"]])
+            for f in os.listdir(dest_dir):
+                if f.startswith("source."):
+                    return os.path.join(dest_dir, f)
+            raise RuntimeError("yt-dlp ne file nahi di")
+        except (NotReady, Skip):
+            raise
+        except Exception as ex:
+            last = ex
+            if is_bot_check(ex):
+                print(f"YouTube bot-check (client={client or 'default'}), agla client try: {item['name']}")
+                continue
+            raise
+    # All clients bot-blocked: transient skip, never fail the whole run.
+    raise NotReady(f"YouTube bot-check, agli run me dobara: {item['name']}") from last
 
 
 def _dl_url(url, dest):

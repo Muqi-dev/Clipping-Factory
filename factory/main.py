@@ -108,6 +108,15 @@ def main():
     os.makedirs("state/plans", exist_ok=True)
     items = sorted(sources.discover(cfg, st["videos"]), key=sort_key(cfg))
     print(f"Queue me {len(items)} video(s)")
+    # Urgent deadline campaign: render ONLY campaign sources this run.
+    # Drive backlog stays untouched for later runs (never deleted), but it
+    # must not consume the reserved budget/slots before the pool closes.
+    if urgent or os.environ.get("CAMPAIGN_ONLY") == "1":
+        camp = [i for i in items if i.get("campaign_id")]
+        if camp:
+            print(f"[campaign-priority] urgent campaign: {len(camp)} campaign source(s) pehle, "
+                  f"{len(items) - len(camp)} Drive/backlog agli run me")
+            items = camp
     for it in items:
         if budget <= 0:
             break
@@ -209,12 +218,17 @@ def main():
             publish.send_text("Gemini quota beech run me khatam ho gayi; baqi videos kal. (GEMINI_API_KEY_2 se zyada quota mil sakti hai)")
             break
         except sources.NotReady as ex:
-            print("Abhi ready nahi:", ex)
+            # Includes YouTube bot-check: skip this source, keep rendering
+            # the rest, and do not fail the run or burn a fail count.
+            print("Abhi ready nahi (skip, run jaari):", ex)
         except sources.Skip as ex:
             print("Skip:", ex)
             st["videos"][it["id"]] = {"name": it["name"], "clips": 0, "skipped": str(ex), "date": today}
             save(st)
         except Exception as ex:
+            if sources.is_bot_check(ex):
+                print(f"YouTube bot-check skip [{it['name']}]: {ex}")
+                continue
             errors += 1
             traceback.print_exc()
             st["fails"][it["id"]] = st["fails"].get(it["id"], 0) + 1

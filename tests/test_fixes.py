@@ -56,3 +56,9 @@ def test_joined_roster():
     r = campaigns.load_roster(os.path.join(os.path.dirname(__file__), "..", "campaigns.yaml"))
     joined = {c["creator"] for c in r["campaigns"] if c.get("joined")}
     assert joined == {"Lacy", "Nogla", "SypherPK", "Silky"}
+
+def test_youtube_bot_check_classified():
+    from factory import sources
+    assert sources.is_bot_check(Exception("Sign in to confirm you're not a bot"))
+    assert sources.is_bot_check(Exception("ERROR: [youtube] captcha required"))
+    assert not sources.is_bot_check(Exception("HTTP Error 404: Not Found"))
