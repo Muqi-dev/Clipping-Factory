@@ -31,7 +31,7 @@ campaigns:
     end_date: "2026-12-21"
     allowed_footage: "Content from Lacy's social media accounts, per rules page"
     allowed_dates: []            # empty = brief scope, not date-limited
-    caption_requirements: ["Credit: Lacy"]
+    caption_requirements: ["Credit: Lacy", "#Lacy"]
     submit_window_minutes: 30
 
   - id: emiru-reach-2026-11-29

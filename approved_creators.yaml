@@ -16,3 +16,10 @@ creators:
   #   feed_url: "https://example.com/feed.xml"
   #   approved: false
   #   permission_proof: ""
+
+  - name: "Lacy"
+    type: youtube
+    channel_id: "UCeoZXkaJDtdTHafgoZeDcAA"
+    approved: true
+    permission_proof: "Content Rewards Lacy $25k campaign joined 2026-12-19, ends 2026-12-21"
+    guest_ok: false
