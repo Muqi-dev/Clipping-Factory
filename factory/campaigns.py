@@ -84,6 +84,19 @@ def validate_item(item, roster, now=None):
     return True, f"covered by campaign {c['id']}", c
 
 
+def urgent_campaigns(roster, now=None, within_days=7):
+    """Joined+accepting campaigns ending within `within_days` (deadline risk)."""
+    today=_today(now); out=[]
+    for c in roster.get("campaigns",[]):
+        if c.get("status")!="accepting" or not c.get("joined") or not c.get("end_date"):
+            continue
+        try: end=datetime.date.fromisoformat(str(c["end_date"]))
+        except ValueError: continue
+        if today <= end <= today+datetime.timedelta(days=within_days):
+            out.append(c)
+    return sorted(out, key=lambda c: str(c["end_date"]))
+
+
 def gate_items(items, roster, now=None, log=print):
     """Filter auto-discovered items to campaign-covered footage; log skips.
 
@@ -100,6 +113,9 @@ def gate_items(items, roster, now=None, log=print):
             continue
         seen.add(dedup_key)
         if it.get("kind") == "drive":
+            if os.environ.get("CAMPAIGN_ONLY") == "1":
+                log(f"[tier-a] SKIP Drive (CAMPAIGN_ONLY run) {it.get('name')}")
+                continue
             kept.append(it)
             log(f"[tier-a] KEEP (Drive inbox, unchanged) {it.get('name')}")
             continue
@@ -114,11 +130,19 @@ def gate_items(items, roster, now=None, log=print):
             log(f"[tier-a] KEEP {it.get('name')}: {reason}")
         else:
             log(f"[tier-a] SKIP {it.get('name')}: {reason}")
-    # Interleave only the new campaign items; Drive items keep their order
-    # and relative position ahead of automated items.
+    # Campaign priority: urgent (near end_date) campaign sources first, then
+    # other campaign sources interleaved, then Drive backlog in original
+    # order. Drive ingestion itself is unchanged; only processing order
+    # changes so a deadline campaign cannot starve behind a Drive backlog.
+    urgent_ids = {c["id"] for c in urgent_campaigns(roster, now=now)}
     drive = [i for i in kept if i.get("kind") == "drive"]
-    auto = interleave([i for i in kept if i.get("kind") != "drive"])
-    return drive + auto
+    auto = [i for i in kept if i.get("kind") != "drive"]
+    urgent = interleave([i for i in auto if i.get("campaign_id") in urgent_ids])
+    rest = interleave([i for i in auto if i.get("campaign_id") not in urgent_ids])
+    for i in urgent: i["campaign_priority"] = 0
+    for i in rest: i["campaign_priority"] = 1
+    # Drive items left untouched (sort_key defaults them to priority 2).
+    return urgent + rest + drive
 
 
 def interleave(items):

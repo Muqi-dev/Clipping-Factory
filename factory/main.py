@@ -38,7 +38,8 @@ def dump(obj, path):
 def sort_key(cfg):
     def key(it):
         created = datetime.datetime.fromisoformat(it["created"].replace("Z", "+00:00"))
-        return (it["name"].lower(), created) if cfg.get("queue_order") == "name" else (created, it["name"].lower())
+        base = (it["name"].lower(), created) if cfg.get("queue_order") == "name" else (created, it["name"].lower())
+        return (it.get("campaign_priority", 1 if it.get("campaign_id") else 2),) + base
     return key
 
 
@@ -85,6 +86,20 @@ def main():
     posted = json.load(open("state/posted.json")) if os.path.exists("state/posted.json") else {}
     pending = sum(1 for i in sched if not posted.get(i["file"], {}).get("done"))
     budget = max(0, cfg.get("render_buffer_clips", 9) - pending)     # posting alag pace par hoti hai; render sirf buffer bharta hai
+    # Deadline-campaign reserve: a joined campaign ending within 7 days must
+    # render even when the Drive backlog filled the buffer, otherwise its
+    # clips can never post before the pool closes. CAMPAIGN_ONLY=1 forces it.
+    urgent = False
+    try:
+        from factory import campaigns as _camp
+        urgent = bool(_camp.urgent_campaigns(_camp.load_roster()))
+    except Exception as ex:
+        print("[campaign-priority] roster check failed:", ex)
+    if urgent or os.environ.get("CAMPAIGN_ONLY") == "1":
+        reserve = int(os.environ.get("CAMPAIGN_RESERVE_CLIPS", "6"))
+        if budget < reserve:
+            print(f"[campaign-priority] urgent campaign: render budget {budget} -> {reserve}")
+            budget = reserve
     print(f"Queue me {pending} unposted clips, buffer {cfg.get('render_buffer_clips', 9)} -> render budget {budget}")
     if budget <= 0:
         print("Buffer bhara hua hai, aaj render nahi.")
@@ -146,7 +161,11 @@ def main():
                 publish.send_text(f"Plan ready: {it['name']} -> {len(clips)} clips (~{days} din)")
             if src is None:
                 src = sources.fetch(it, WORK, cfg)
-            while plan["next"] < len(plan["clips"]) and budget > 0:
+            rendered_this_item = 0
+            # One Drive source may not consume the whole run while an urgent
+            # campaign waits; remaining plan clips stay for later runs.
+            item_cap = 3 if (urgent and it.get("kind") == "drive") else 10**9
+            while plan["next"] < len(plan["clips"]) and budget > 0 and rendered_this_item < item_cap:
                 c = plan["clips"][plan["next"]]
                 c["credit"] = it["creator"]
                 out = os.path.join(WORK, f"clip_{plan['next'] + 1}.mp4")
@@ -162,13 +181,18 @@ def main():
                     plan["next"] += 1
                     dump(plan, pp)
                     continue
-                due = schedule.assign(cfg, sched, 1)[0]
+                if it.get("campaign_id"):
+                    due = schedule.assign_priority(cfg, sched)
+                else:
+                    due = schedule.assign(cfg, sched, 1)[0]
                 sched.append({"file": name, "due": due, "title": c["title"], "description": c["description"],
-                              "hashtags": c["hashtags"], "credit": c.get("credit", "")})
+                              "hashtags": c["hashtags"], "credit": c.get("credit", ""),
+                              "campaign_id": it.get("campaign_id", "")})
                 schedule.save(sched)
                 if cfg.get("telegram_send_clips"):
                     publish.send_video(out, c)
                 plan["next"] += 1
+                rendered_this_item += 1
                 budget -= 1
                 st["daily"][today] = st["daily"].get(today, 0) + 1
                 dump(plan, pp)

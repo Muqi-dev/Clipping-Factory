@@ -40,3 +40,34 @@ def assign(cfg, items, count=1, now=None):
                     break
         day += datetime.timedelta(days=1)
     return out
+
+
+def assign_priority(cfg, items, now=None):
+    """Earliest future slot for a deadline-campaign clip.
+
+    If that slot holds a non-campaign clip, the non-campaign clip is moved
+    to the next free slot (delayed, never deleted). Campaign clips are
+    never displaced. Returns the due string for the new clip; caller
+    appends it. Mutates the displaced item's due in-place.
+    """
+    tz = ZoneInfo(cfg["timezone"])
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    day = now.astimezone(tz).date()
+    for _ in range(60):
+        for hhmm in cfg["post_hours"]:
+            h, m = map(int, hhmm.split(":"))
+            dt = datetime.datetime(day.year, day.month, day.day, h, m, tzinfo=tz).astimezone(datetime.timezone.utc)
+            if dt <= now + datetime.timedelta(minutes=30):
+                continue
+            iso = dt.strftime(FMT)
+            occupant = next((i for i in items if i["due"] == iso), None)
+            if occupant is None:
+                return iso
+            if occupant.get("campaign_id"):
+                continue
+            # Displace non-campaign occupant to next free slot after iso.
+            free = assign(cfg, items, 1, now=dt)
+            occupant["due"] = free[0]
+            return iso
+        day += datetime.timedelta(days=1)
+    return assign(cfg, items, 1, now=now)[0]
