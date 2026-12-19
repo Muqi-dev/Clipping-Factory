@@ -217,7 +217,20 @@
  },
  "_meta": {
   "date": "2026-12-18",
-  "count": 0,
+  "count": 1,
   "blocked": {}
+ },
+ "c3474ae5516a9.mp4": {
+  "done": {
+   "youtube": "nGbuEkeb1dg",
+   "facebook": "29438967229099902",
+   "instagram": "18141703390650038",
+   "tiktok": "6b25e40cf769fff1151d961b"
+  },
+  "tries": {},
+  "fails": {},
+  "gave_up": {},
+  "tries_date": "2026-12-18",
+  "asset_deleted": true
  }
 }
