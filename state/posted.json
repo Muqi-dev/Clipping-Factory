@@ -21,7 +21,7 @@
   },
   "tries": {},
   "asset_deleted": true,
-  "tries_date": "2026-12-18",
+  "tries_date": "2026-12-19",
   "fails": {},
   "gave_up": {}
  },
@@ -29,13 +29,14 @@
   "done": {
    "facebook": "1188339500279709",
    "instagram": "18120181324837842",
-   "tiktok": "6b20aa53ac21d036a8d24415"
+   "tiktok": "6b20aa53ac21d036a8d24415",
+   "youtube": "Db1sJnuvJqw"
   },
-  "tries": {
-   "youtube": 3
-  },
+  "tries": {},
   "asset_deleted": true,
-  "tries_date": "2026-12-16"
+  "tries_date": "2026-12-19",
+  "fails": {},
+  "gave_up": {}
  },
  "ce59144ee56.mp4": {
   "done": {
@@ -88,7 +89,7 @@
  },
  "_meta": {
   "date": "2026-12-19",
-  "count": 0,
+  "count": 1,
   "blocked": {}
  },
  "c3474ae5516a9.mp4": {
