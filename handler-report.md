@@ -1,16 +1,32 @@
-# Muse Handler Report — 2026-12-20 ~03:10 PKT
+# Muse Handler Report — 2026-12-21 ~02:45 PKT
 
-**Run #24 result (verified, proof ke saath): 0 Lacy clips.**
-Schedule me 15 clips hain, koi Lacy nahi. Run #24 ne reserve budget (0 -> 6) se 6 naye non-campaign Drive clips bana diye: 3x Dr. Tina Seelig, 2x Tyson Fury, 1x Dr Jeremiah Johnston — 22-24 Dec ke slots me, Lacy pool close (21 Dec) ke baad.
+## Latest Lacy status (clip 2 / clip 3)
 
-**Asal wajah (log se confirm):** Campaign-priority fix kaam kar raha tha — 6 Lacy YouTube videos queue me sab se pehle aayin. Lekin har ek download par YouTube ne GitHub Actions IP ko bot-check par rok diya: "Sign in to confirm you're not a bot" (5 videos), aur 1 video live-upcoming thi. Lacy fail hua to Drive backlog ne poora reserve budget kha liya. Gemini 429 quota warnings bhi aayin (2 models par), lekin teesre model se Drive clips ban gaye — quota asal wajah nahi thi.
+**Still 0 Lacy clips rendered or posted.** No Lacy clip 2 or clip 3 has been produced yet.
 
-**Fix (main par live):**
-- yt-dlp ab alternate player clients try karta hai (android_vr, android, ios, tv, mweb, web_safari) + request pacing + IPv4, taake bot-check bypass ho.
-- Bot-check ab transient skip hai, source fail count nahi badhta.
-- Urgent campaign run me sirf campaign sources render honge; Drive backlog reserve budget nahi kha sakta (Drive clips delete nahi hote, baad ke slots me jayenge).
+- Render runs after the #24 report: #25 (2026-12-20 03:05 PKT, failed), #26 (2026-12-20 04:01 PKT, failed), #27 (2026-12-20 08:01 PKT, failed), #28 (2026-12-20 14:03 PKT, workflow succeeded).
+- Run #28's factory log shows only YouTube bot-check errors ("Sign in to confirm you're not a bot") for videos 7FKaUqfvBxo and Vb3-EjjzSGE — no Lacy clip was rendered in #28 either.
+- In run #27, 7 campaign sources were prioritized first (15 found, 15 campaign-covered; queue of 15 videos). The first campaign source attempted was COREMAS DAY 3, which hit the YouTube bot-check on every player client tried (default, android_vr, android, ios, tv).
+- state/schedule.json contains no Lacy clips; the non-campaign clips were rescheduled to 24-26 Dec.
+- state/posted.json (date 2026-12-20, count 0) still lists only cc6655c63e759.mp4 (tries_date 2026-12-20) and c629a9ef15235.mp4 (tries_date 2026-12-19) — neither is a Lacy campaign clip.
+- The Lacy campaign lacy-reach-pool-2026-12 in campaigns.yaml ends 2026-12-21 (today).
+- Conclusion: the player-client fallback fix from the #24 report did not clear the YouTube bot-check in runs #25-#28. A different download route (for example an authenticated/cookies route) is still needed for the Lacy YouTube sources. Do not claim success until a rendered Lacy file appears in schedule.json.
+
+Music and Drive files were not touched in this update.
+
+---
+
+## Previous report — 2026-12-20 ~03:10 PKT
+
+**Run #24 result (verified, with proof): 0 Lacy clips.** The schedule has 15 clips, none of them Lacy. Run #24 used the reserve budget (0 -> 6) to make 6 new non-campaign Drive clips: 3x Dr. Tina Seelig, 2x Tyson Fury, 1x Dr Jeremiah Johnston — in 22-24 Dec slots, after the Lacy pool closes (21 Dec).
+
+**Root cause (confirmed from the log):** The campaign-priority fix was working — 6 Lacy YouTube videos came first in the queue. But every download was blocked by YouTube's bot-check on the GitHub Actions IP: "Sign in to confirm you're not a bot" (5 videos), and 1 video was live-upcoming. When Lacy failed, the Drive backlog consumed the full reserve budget. Gemini 429 quota warnings also appeared (2 models), but the third model rendered the Drive clips — quota was not the root cause.
+
+**Fix (live on main):**
+
+- yt-dlp now tries alternate player clients (android_vr, android, ios, tv, mweb, web_safari) plus request pacing and IPv4, to bypass the bot-check.
+- Bot-check is now a transient skip; it does not increase the source fail count.
+- In an urgent campaign run, only campaign sources render; the Drive backlog cannot consume the reserve budget (Drive clips are not deleted, they move to later slots).
 - Commits: 6368fa3, b17bcde, restored/merged 4610f7a.
 
-**Retrigger:** Render run #25 03:05 PKT par shuru ho gaya hai (commit b17bcde par, jisme player-client fallbacks + reserve protection hai). Abhi running hai — success ka dawa nahi, result verify karke bataunga.
-
-**Agla step:** 03:50 PKT par verification check scheduled hai: kitne Lacy clips bane, titles/files, #Lacy caption, slots (06:00 PKT slot sab se pehle), aur Drive clips displaced hue ya nahi — sab schedule.json se proof ke saath. 02:00 PKT wala slot IShowSpeed Drive clip ke saath post ho gaya kyunke fix push approval me waqt lag gaya; is ke liye maafi. Agla mauqa 06:00 PKT slot hai.
+Retrigger: Render run #25 started at 03:05 PKT on commit b17bcde (player-client fallbacks + reserve protection). It was still running at the time of that report — no success was claimed, and the result was to be verified.
