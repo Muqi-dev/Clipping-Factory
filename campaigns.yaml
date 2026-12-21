@@ -136,3 +136,33 @@ campaigns:
     allowed_dates: ["2026-11-06"]
     caption_requirements: ["Credit: IShowSpeed"]
     submit_window_minutes: 30
+
+  - id: cod-mw4-dmz-2026-12
+    creator: "Call of Duty MW4 DMZ"
+    aliases: ["call of duty", "mw4", "dmz"]
+    status: accepting            # joined 2026-12-21, verified Your Campaigns
+    joined: true
+    campaign_url: "https://contentrewards.com/c/campaigns/a3402d4f-c615-4805-b5b4-b00fa3572d99"
+    budget_remaining_usd: 13586  # of 17000, rechecked 2026-12-21
+    rate_per_1k_usd: 2.00       # TikTok; Instagram 1.50; no YouTube
+    min_payout_usd: 2.00
+    end_date: null
+    allowed_footage: "ONLY official DMZ footage from campaign content folder; no added music/AI voice/unrelated footage; 9:16, no borders/watermarks"
+    caption_requirements: ["#CallOfDuty #ModernWarfare4 #DMZ", "@CallOfDuty", "#Ad", "Call of Duty: Modern Warfare 4 DMZ is coming 2026. Wishlist now."]
+    submit_window_minutes: null
+    geo_note: "Pakistan Tier 3 not paid; US/other-country views full rate; IG under 100 followers = no country data, not paid"
+
+  - id: plotsy-santa-claus-2026-12
+    creator: "Plotsy"
+    aliases: ["plotsy", "santa claus"]
+    status: accepting            # joined 2026-12-21, verified Your Campaigns
+    joined: true
+    campaign_url: "https://contentrewards.com/c/campaigns/b5cedc66-d4ad-489e-8bc7-75d768314044"
+    budget_remaining_usd: 9451   # of 10500, rechecked 2026-12-21
+    rate_per_1k_usd: 2.00       # TikTok/YouTube; Instagram 1.50
+    min_payout_usd: 2.00
+    end_date: null
+    allowed_footage: "ONLY official trailers/film footage/promo assets from campaign content folder; 15-45s vertical; Plotsy logo on screen throughout"
+    caption_requirements: ["The Life & Adventures of Santa Claus", "Visit plotsy.tv/santa-claus to subscribe and watch", "#Ad"]
+    submit_window_minutes: null
+    geo_note: "Pakistan Tier 3 not paid; US/other-country views full rate; IG under 100 followers = no country data, not paid"
