@@ -1,9 +1,8 @@
-NovaClip Handler Report — 23 Dec 11:40 PKT
-Aaj naye clips: Cloud Girl TikTok ✅ Sonic 4 TikTok ✅ (paid promotion declared)
-Submit ✅ dono Content Rewards Pending — total 11 Pending, earning abhi $0
-Links: tiktok.com/@novaclip360/video/7722383350597520671
-tiktok.com/@novaclip360/video/7722384524931271950
-Views: TikTok COD1 105, baqi naye 0; YouTube Plotsy2 0, Plotsy1 2; IG 0-2; FB COD 4
-Budget bacha: Cloud $18,744, COD $8,537, Plotsy $5,975, Sonic $499
-Approval pending: Promote.fun sign-in + FB/IG versions aapke login par
-Masla: naye TikTok clips par views 0 aa rahe hain, nazar rakh raha hoon
+NovaClip Handler Report — 24 Dec 11:32 PKT
+Aaj naya clip: Cloud Girl clip 2 (Meet Providence) TikTok ✅ paid promotion declared, cover set
+Submit ✅ Content Rewards Pending — total 11 Pending, 0 Approved, 12 Rejected (Lacy), earning $0
+Link: tiktok.com/@novaclip360/video/7722753953452002573
+Views: TikTok Sonic 79, COD1 105, baqi naye 0; YouTube Plotsy 2/2; IG 0-2
+Budget bacha: Cloud $17,341 ($5/1K), COD $7,431, Plotsy $5,657, UGC $940, SypherPK $347
+Approval pending: FB/IG versions aapke login par; Promote.fun 2,000 followers chahiye (abhi 2)
+Masla: Sonic campaign Joined/Discover se gayab (clip Pending hai); naya TikTok review me tha, views nazar me
