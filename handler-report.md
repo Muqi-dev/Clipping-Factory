@@ -1,9 +1,8 @@
-NovaClip Handler Report — 26 Dec 23:07 PKT (competitor categories expand)
-Naye campaigns join: $30K CORE Pool (10 Jan close), $9K Jason Pool, $5K Clixmas x BWW ($249 bacha). Kai/Ronaldo/Silky/Emiru/Nogla/Adin ka campaign nahi mila; Beast Games UK/Canada region-gated, join nahi kiya
-Aaj shorts 4: Lacy5/6/7 + Jason1 (19.5s, "JASON'S LAST STREAM?!", hook frame1, yellow word captions, cover set) + long compilation YouTube live
-TikTok ✅ Jason1 (handle verify, paid promotion declared) | YouTube ✅ Jason1 (handle verify, paid promotion declared) | FB/IG ❌ aapke login pending
-Links: tiktok.com/@novaclip360/video/7723674802778590478 | youtube.com/shorts/9iUUqeiqcnU | compilation youtu.be/CAHc6DE1eWo
-Submit ✅ Jason Pool dono links 4 min me — total 36 clips, 24 Pending, 0 Approved, 12 Rejected, earning $0 — koi resubmit nahi
-Views: TikTok 1 follower/151 likes — Lacy7 116, Lacy5/6 0, Jason1 0; YouTube 2 subs, naye 0, compilation public 0
-Approval pending: FB/IG login + YouTube thumbnail owner verification (aapka step)
-Masla: views abhi kam hain, month-end lakhs target par kaam jari, guarantee nahi; queue IShowSpeed/Tyson permission-covered nahi, post nahi honge
+NovaClip Handler Report — 28 Dec 18:58 PKT (Release queue)
+Aaj 3 clips: Lacy9 don't-cry gift, Jason3 knock-him-out, CORE2 roast — teeno GitHub Release "queue" me title/description/caption/hashtags/cover ke sath, sirf FB/IG ke liye (TikTok/YouTube direct post ho chuki, duplicate nahi hoga, ledger check)
+Queue slots (US ET): Lacy9 aaj 12:00, Jason3 aaj 20:00, CORE2 kal 12:00 — FB/IG GitHub se khud post honge, system par FB/IG open nahi kiye
+Links: tiktok.com/@novaclip360/video/7724242887520554254 | youtube.com/shorts/C8-iFGowIx4 | tiktok.com/@novaclip360/video/7724248090240142606 | youtube.com/shorts/P_fV-tX3_sw | tiktok.com/@novaclip360/video/7724250611587321102 | youtube.com/shorts/i4iI32V0eao
+Submit ✅ pehle se (koi resubmit nahi) — total 48 clips, 36 Pending, 0 Approved, 12 Rejected, earning $0
+Views: TikTok 1 follower/157 likes, YouTube 2 subs — naye shorts abhi 0 ke qareeb (12:23 check)
+Approval pending: GitHub Allow tap (queue push + release upload ke liye)
+Masla: views kam hain, month-end lakhs target par kaam jari, guarantee nahi; purani Speed/Tyson queue permission-covered nahi — poster ab unko skip karega, delete nahi; direct post hai, Telegram video nahi le gaya

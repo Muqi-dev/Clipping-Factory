@@ -61,12 +61,24 @@ def post_one(p, path, clip, it, cfg):
     return getattr(platforms, p)(path, clip)
 
 
+def target_plats(it, plats):
+    """Per-video platforms: jo platform direct post ho chuki, queue wahan dobara nahi bhejti."""
+    want = it.get("platforms")
+    return [x for x in plats if not want or x in want]
+
+
 def maybe_delete(it, rec, items, plats, cfg):
+    plats = target_plats(it, plats)
     if plats and not rec.get("asset_deleted") and all(
             (p in rec["done"] or rec["gave_up"].get(p) or not allowed(p, it, cfg)) for p in plats):
         if not any(o["file"] == it["file"] and o is not it and not o["_superseded"] for o in items):
             try:
                 gh("release", "delete-asset", "queue", it["file"], "-y")
+                if it.get("cover"):
+                    try:
+                        gh("release", "delete-asset", "queue", it["cover"], "-y")
+                    except Exception:
+                        pass
                 rec["asset_deleted"] = True
             except Exception as ex:
                 print("asset delete fail:", ex)
@@ -115,6 +127,11 @@ def main():
             break
         if it["_superseded"] or it["due"] < expire_cut:
             continue
+        if not (it.get("campaign_id") or it.get("permission")):
+            # Permission/campaign-covered footage hi post hogi; purani non-permitted queue
+            # (Speed/Tyson waghera) schedule me rehti hai, delete nahi hoti, post nahi hoti.
+            print(f"SKIP no-permission: {it['file']} {it.get('title','')}")
+            continue
         rec = posted.setdefault(it["_key"], {"done": {}, "tries": {}})
         rec.setdefault("fails", {})
         rec.setdefault("gave_up", {})
@@ -128,7 +145,7 @@ def main():
         def active(p):
             return plats and allowed(p, it, cfg) and p not in rec["done"] and not rec["gave_up"].get(p)
 
-        pending = [p for p in plats if active(p) and rec["tries"].get(p, 0) < 3 and not meta["blocked"].get(p)]
+        pending = [p for p in target_plats(it, plats) if active(p) and rec["tries"].get(p, 0) < 3 and not meta["blocked"].get(p)]
         if not pending:
             maybe_delete(it, rec, items, plats, cfg)
             continue
@@ -145,7 +162,7 @@ def main():
                 save_posted(posted)
                 continue
         clip = {"title": it["title"], "description": it["description"], "hashtags": it["hashtags"],
-                "credit": it.get("credit", ""), "file": it["file"]}
+                "credit": it.get("credit", ""), "file": it["file"], "cover": it.get("cover", "")}
         errs, blocked_now, ok_any = {}, {}, False
         for p in pending:
             try:
@@ -170,7 +187,7 @@ def main():
                 traceback.print_exc()
             save_posted(posted)
         lines = [("OK " if not errs else "PARTIAL " if ok_any else "FAILED ") + it["title"]]
-        for p in plats:
+        for p in target_plats(it, plats):
             if not allowed(p, it, cfg):
                 lines.append(f"  [--]   {LABEL[p]}: is slot par post nahi (platform_hours)")
             elif p in rec["done"]:
@@ -195,6 +212,7 @@ def main():
     try:
         names = gh("release", "view", "queue", "--json", "assets", "-q", ".assets[].name").split()
         keep = {i["file"] for i in items if i["due"] >= expire_cut}
+        keep |= {i["cover"] for i in items if i.get("cover") and i["due"] >= expire_cut}
         for n in names:
             if n not in keep:
                 gh("release", "delete-asset", "queue", n, "-y")

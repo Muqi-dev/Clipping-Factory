@@ -56,9 +56,11 @@ def _ig_wait_and_publish(ig, cid, tok):
 
 
 def _ig_resumable(path, clip, ig, tok):
-    d = _ok(requests.post(f"{GRAPH}/{ig}/media", data={
-        "media_type": "REELS", "upload_type": "resumable", "share_to_feed": "true",
-        "caption": caption(clip, 2200), "access_token": tok}, timeout=60)).json()
+    data = {"media_type": "REELS", "upload_type": "resumable", "share_to_feed": "true",
+            "caption": caption(clip, 2200), "access_token": tok}
+    if clip.get("cover") and os.environ.get("GH_REPO"):
+        data["cover_url"] = f"https://github.com/{os.environ['GH_REPO']}/releases/download/queue/{clip['cover']}"
+    d = _ok(requests.post(f"{GRAPH}/{ig}/media", data=data, timeout=60)).json()
     cid = d["id"]
     size = os.path.getsize(path)
     with open(path, "rb") as f:
@@ -72,9 +74,11 @@ def _ig_url(clip, ig, tok):
     if not repo or not clip.get("file"):
         raise RuntimeError("video_url fallback ke liye repo/file nahi")
     url = f"https://github.com/{repo}/releases/download/queue/{clip['file']}"
-    d = _ok(requests.post(f"{GRAPH}/{ig}/media", data={
-        "media_type": "REELS", "video_url": url, "share_to_feed": "true",
-        "caption": caption(clip, 2200), "access_token": tok}, timeout=60)).json()
+    data = {"media_type": "REELS", "video_url": url, "share_to_feed": "true",
+            "caption": caption(clip, 2200), "access_token": tok}
+    if clip.get("cover"):
+        data["cover_url"] = f"https://github.com/{repo}/releases/download/queue/{clip['cover']}"
+    d = _ok(requests.post(f"{GRAPH}/{ig}/media", data=data, timeout=60)).json()
     return _ig_wait_and_publish(ig, d["id"], tok)
 
 
