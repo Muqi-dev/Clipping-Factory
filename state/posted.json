@@ -1,7 +1,7 @@
 {
  "_meta": {
   "date": "2026-12-29",
-  "count": 0,
+  "count": 1,
   "blocked": {},
   "pfail": {}
  },
@@ -19,13 +19,17 @@
   "asset_deleted": true
  },
  "novaclip-20261228-core2.mp4": {
-  "done": {},
+  "done": {
+   "facebook": "1075688958917500",
+   "instagram": "18000068931061464"
+  },
   "tries": {},
   "fails": {
    "facebook": 3,
    "instagram": 3
   },
   "gave_up": {},
-  "tries_date": "2026-12-29"
+  "tries_date": "2026-12-29",
+  "asset_deleted": true
  }
 }
