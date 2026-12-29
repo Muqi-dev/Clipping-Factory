@@ -2,14 +2,8 @@
  "_meta": {
   "date": "2026-12-29",
   "count": 0,
-  "blocked": {
-   "facebook": true,
-   "instagram": true
-  },
-  "pfail": {
-   "facebook": 3,
-   "instagram": 3
-  }
+  "blocked": {},
+  "pfail": {}
  },
  "c629a9ef15235.mp4": {
   "done": {
@@ -26,10 +20,7 @@
  },
  "novaclip-20261228-core2.mp4": {
   "done": {},
-  "tries": {
-   "facebook": 3,
-   "instagram": 3
-  },
+  "tries": {},
   "fails": {
    "facebook": 3,
    "instagram": 3

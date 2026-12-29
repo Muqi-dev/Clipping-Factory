@@ -1,9 +1,9 @@
-NovaClip Handler Report — 30 Dec 00:26 PKT
-Posted: TikTok ✅ Lacy9/Jason3/CORE2 | YouTube ✅ teeno | FB/IG ❌ CORE2 slot (29 Dec 22:00 PKT) 2 tries fail, post nahi hua
-Masla (asli wajah verify ki): Meta token session invalid ho gaya hai — Facebook/Instagram dono par HTTP 400 OAuthException code 190 / subcode 460 "session has been invalidated" (Auto Poster runs #241, #242). File/queue theek hai, QC ok 1080x1920 18s audio=yes. System par FB/IG open nahi kiye.
-Aapka step (token fix, warna Lacy9 aaj 06:00 PKT aur Jason3 aaj 22:00 PKT FB/IG slots bhi fail honge): apne device par developers.facebook.com -> Tools -> Graph API Explorer -> apni app select -> permissions pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish -> Generate Access Token -> PC par repo folder me: python tools_meta_tokens.py APP_ID APP_SECRET <short-token> -> output ka naya META_PAGE_TOKEN GitHub repo Clipping-Factory -> Settings -> Secrets and variables -> Actions me update karo (FB_PAGE_ID/IG_USER_ID output se match check kar lena). Token chat me mat bhejna, sirf GitHub secret me dalna. Ho jaye to bata dena, main queue dobara verify karke slots confirm kar dunga — duplicate nahi hoga, ledger me CORE2 done nahi hai.
-Submit: koi naya/resubmit nahi — total 48 clips, 36 Pending, 0 Approved, 12 Rejected, earning $0. Rayhaan Speed application Pending review.
+NovaClip Handler Report — 30 Dec 01:19 PKT (token update verify)
+Posted: TikTok ✅ Lacy9/Jason3/CORE2 | YouTube ✅ teeno | FB/IG ⏳ token naya secret me update ho gaya, asal test agla Auto Poster run 02:05 PKT — CORE2 FB/IG post hoga to token confirm
+Masla jo fix kiya: purana blocked flag (FB/IG blocked, 3/3 fails, ET 29 Dec) queue ko rok raha tha, token fix ke baad bhi aaj ET khatam honay tak post nahi hona tha. Blocked/pfail aur CORE2 tries reset kar diye, ledger me done kuch nahi — duplicate nahi hoga, TikTok/YouTube dobara nahi jayenge (sirf FB/IG)
+Queue slots: CORE2 agla run 02:05 PKT, Lacy9 06:00 PKT, Jason3 30 Dec 22:00 PKT — sab FB/IG GitHub se, system par FB/IG open nahi kiye
+Submit: koi naya/resubmit nahi — total 48 clips, 36 Pending, 0 Approved, 12 Rejected, earning $0. Rayhaan Speed application Pending review
 Views (aakhri verify 29 Dec): TikTok 30 din 1.6K (Jason3 265), YouTube 51, Instagram 4
 Links: tiktok.com/@novaclip360/video/7724242887520554254 | youtube.com/shorts/C8-iFGowIx4 | tiktok.com/@novaclip360/video/7724248090240142606 | youtube.com/shorts/P_fV-tX3_sw | tiktok.com/@novaclip360/video/7724250611587321102 | youtube.com/shorts/i4iI32V0eao
-Approval pending: GitHub Allow tap (ye report push/Telegram ke liye) + upar wala token fix aapka step + YouTube thumbnail owner verification
-Masla: views kam, month-end lakhs target par kaam jari guarantee nahi; purani Speed/Tyson queue permission-covered nahi, poster skip karta hai, post nahi hogi
+Approval pending: GitHub Allow tap (ye reset + report push ke liye) — Allow ke baghair 02:05 wala test nahi hoga
+Masla: token sahi hai ya nahi, ye 02:05 PKT run ke result se hi confirm hoga, abhi guarantee nahi; views kam, month-end lakhs target par kaam jari; purani Speed/Tyson queue permission-covered nahi, poster skip karta hai, post nahi hogi
