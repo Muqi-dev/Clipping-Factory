@@ -1,8 +1,8 @@
-NovaClip Handler Report — 30 Dec 02:10 PKT (token verify ✅)
-Posted: CORE2 Facebook ✅ id 1075688958917500 | Instagram ✅ id 18000068931061464 — naya META_PAGE_TOKEN kaam kar raha hai, ledger me done + asset delete, duplicate nahi hua. TikTok/YouTube pehle se ✅ teeno clips, dobara nahi gaye
-Queue aglay slots FB/IG: Lacy9 aaj 06:00 PKT, Jason3 aaj 22:00 PKT — GitHub se khud, system par FB/IG open nahi kiye
-Submit: koi naya/resubmit nahi — total 48 clips, 36 Pending, 0 Approved, 12 Rejected, earning $0. Rayhaan Speed application Pending review
-Views (aakhri verify 29 Dec): TikTok 30 din 1.6K (Jason3 265), YouTube 51, Instagram 4
-Links: tiktok.com/@novaclip360/video/7724242887520554254 | youtube.com/shorts/C8-iFGowIx4 | tiktok.com/@novaclip360/video/7724248090240142606 | youtube.com/shorts/P_fV-tX3_sw | tiktok.com/@novaclip360/video/7724250611587321102 | youtube.com/shorts/i4iI32V0eao
-Approval pending: GitHub Allow tap (sirf ye confirm report/Telegram ke liye), warna koi nahi
-Masla: token masla hal ✅; views kam hain, month-end lakhs target par kaam jari guarantee nahi; purani Speed/Tyson queue permission-covered nahi, poster skip karta hai, post nahi hogi
+NovaClip Handler Report — 31 Dec 01:59 PKT
+Posted: TikTok ✅ Lacy10 nayi clip @novaclip360 verify, paid partnership ON, cover set (Studio me abhi "Content under review", privacy review tak Only me) | YouTube ✅ @NovaClip360 verify (pehle Vyntra khula tha, switch kiya, wahan kuch upload nahi), paid promotion ON, public, checks ok | Facebook/Instagram ⏳ GitHub queue se 31 Dec 06:00 PKT slot (20:00 ET), system par open nahi kiye. Jason3 FB ✅ id 1247152027977558 / IG ✅ id 18096394949708050 (30 Dec 22:44 PKT, ledger done, duplicate nahi) — teeno purani clips ab sab platforms par complete.
+Submit: ✅ Lacy10 ke TikTok+YouTube dono links Lacy $30K Pool me 30-min window me submit — total 50 clips, 38 Pending, 0 Approved, 12 Rejected, earning $0. Rayhaan application abhi Pending review.
+Views: TikTok Jason3 280, Lacy9 0, CORE2 1, 1 follower, 173 likes | YouTube 2 subs, 37 videos, latest shorts 6-7 views. Nayi Lacy10 abhi 0.
+Links: tiktok.com/@novaclip360/video/7725202952411024654 | youtube.com/shorts/hpJRHH_Ry5o
+TikTok q nahi ho rahi thi (asli wajah verify): TikTok/Buffer error koi nahi. Queue me 14 purani non-permitted clips unposted pari hain, render buffer 9 bhara hua samjha jata hai is liye render budget 0 — nayi clip banti hi nahi, Drive inbox bhi process nahi hota (aakhri Drive process 19 Dec, render runs #45-#48 sab "buffer bhara, render nahi"). Poster sirf 28 Dec wali clips ke bache FB/IG slots bhar raha tha. Fix chahiye: permission-skipped clips render buffer me count na hon — aapki approval par code fix karunga, Drive/music folder nahi cherunga.
+Approval pending: GitHub Allow tap (ye report + schedule push/Telegram) + render-buffer fix ki approval + YouTube thumbnail owner verification
+Masla: views kam hain, month-end lakhs target par kaam jari, guarantee nahi; purani Speed/Tyson queue permission-covered nahi, post nahi hogi; Lacy10 TikTok review me hai, review clear hote hi public hoga
