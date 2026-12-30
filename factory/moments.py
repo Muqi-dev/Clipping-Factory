@@ -22,12 +22,12 @@ Rules:
 - Return ONLY a JSON object:
   {{"video_type": "seated or irl", "clips": [
     {{"start": seconds, "end": seconds, "score": 1-10,
-      "title": "...", "hook": "...", "description": "...", "hashtags": ["5 to 8 tags without #"],
+      "title": "...", "hook": "...", "description": "...", "hashtags": ["3 to 4 tags without #"],
       "emojis": [{{"at": seconds_inside_the_clip, "emoji": "🔥"}}]}} ]}}
 - TITLE: fresh, scroll-stopping title for THIS clip based on what happens in it (never reuse the file name). Max 70 chars.
   Use curiosity, emotion, a surprising detail or a question, and real names when known. Must stay truthful to the clip.
 - HOOK: 3-8 punchy words shown on screen at the start (not the same as the title).
-- EMOJIS: 2-5 light, relevant emojis timed to what is being said at that moment (laugh, fire for hype, shocked face,
+- EMOJIS: at most 2 light, relevant emojis, ONLY at the peak moment (laugh, fire for hype, shocked face,
   money bag for money, heart for emotional...). At most one per sentence, never the same emoji twice in a row.
 - Write everything in English (unless the video is clearly not English).
 - If the main guest/speaker/creator is identifiable (from the file name or transcript), include their NAME
@@ -45,7 +45,7 @@ For EACH candidate clip below (with the transcript around it, times in seconds) 
    question, setup, greeting or filler before it. Keep a question ONLY if the answer is meaningless without it, and then
    keep just the shortest part of the question that is needed.
 2. It ends right after the punchline / payoff / emotional peak (no trailing small talk, no next question).
-3. Final length is 15-60 seconds.
+3. Final length is 17-32 seconds.
 4. Set "keep" to false unless the clip is genuinely HIGH ENERGY, a CONTROVERSIAL hot take, or emotionally powerful real-life advice.
 Use times that appear in the transcript. Return ONLY a JSON array with one object per candidate:
 [{{"i": 0, "start": seconds, "end": seconds, "keep": true}}, ...]
@@ -152,7 +152,7 @@ def _emojis(c):
                 out.append({"at": float(e["at"]), "emoji": em})
         except (KeyError, ValueError, TypeError):
             continue
-    return out[:6]
+    return out[:2]
 
 
 def _parse_full(text):
@@ -255,7 +255,7 @@ def pick(segments, cfg, video_name=""):
                       "hook": str(c.get("hook") or c.get("title", ""))[:80],
                       "emojis": _emojis(c),
                       "description": str(c.get("description", "")),
-                      "hashtags": [str(h).lstrip("#").replace(" ", "") for h in c.get("hashtags", [])][:8]})
+                      "hashtags": [str(h).lstrip("#").replace(" ", "") for h in c.get("hashtags", [])][:4]})
     clips = [c for c in cands if c["score"] >= min_score]
     if not clips and cands:
         clips = cands[:cfg.get("min_clips_per_video", 1)]

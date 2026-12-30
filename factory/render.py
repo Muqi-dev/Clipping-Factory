@@ -33,7 +33,7 @@ def _hex(c, ass_tag=False):
 
 
 def build_ass(words, W, H, path, style, hook_text="", dur=0.0, layout="speaker"):
-    """ASS captions + typewriter hook + progress bar. Return: hook ke typing click times (sfx ke liye)."""
+    """ASS captions + frame-1 full hook (pop-in) + progress bar. Return: typing click times (P1: hamesha khali)."""
     st = style
     size, per = st.get("font_size", 92), st.get("words_per_line", 3)
     text_c, hi_c, out_c = st.get("text_color", "#FFFFFF"), st.get("highlight_color", "#FFE600"), st.get("outline_color", "#000000")
@@ -71,20 +71,11 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
                      "{\\an7\\pos(0," + str(H - 18) + ")\\1c" + bar + "\\bord0\\shad0\\fscx0\\t(0," + str(int(dur * 1000)) +
                      ",\\fscx100)\\p1}m 0 0 l " + str(W) + " 0 " + str(W) + " 18 0 18{\\p0}")
     if hook_text and st.get("hook_title", True):
+        # P1: hook frame 1 se pura, halka pop-in 92->100 (~120ms), end fade 250ms, typing nahi
         text = clean(hook_text)
-        n = len(text)
-        hold = st.get("hook_seconds", 3.5)
-        t0 = 0.15
-        step = min(st.get("type_interval", 0.055), max(0.02, hold * 0.6 / max(n, 1)))
-        for i in range(1, n + 1):
-            ts = t0 + (i - 1) * step
-            te = t0 + i * step if i < n else max(t0 + n * step + 0.3, hold)
-            shown, rest = text[:i], text[i:]
-            body = shown + ("{\\1a&HFF&}" + rest if rest else "")
-            fade = "{\\fad(0,250)}" if i == n else ""
-            lines.append(f"Dialogue: 1,{_ass_time(ts)},{_ass_time(te)},Hook,,0,0,0,,{fade}{body}")
-            if text[i - 1] != " ":
-                type_times.append(ts)
+        hold = st.get("hook_seconds", 2.4)
+        pop_in = "{\\fscx92\\fscy92\\t(0,120,\\fscx100\\fscy100)\\fad(0,250)}"
+        lines.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(hold)},Hook,,0,0,0,,{pop_in}{text}")
     for g in groups:
         for i, w in enumerate(g):
             end_t = g[i + 1]["s"] if i + 1 < len(g) else w["e"] + 0.15
@@ -376,7 +367,7 @@ def _emoji_events(emojis, ranges, start, end, total):
             continue
         ev.append({"t0": t, "t1": min(t + 1.25, total), "img": img})
         last = t
-    return ev[:5]
+    return ev[:2]
 
 
 def _paste_emoji(frame, img, cx, cy, age, life):

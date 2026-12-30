@@ -8,8 +8,8 @@ gemini_models: ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]
 queue_order: "created"             # "created" = pehle upload pehle kaam, "name" = file name ke order me (01_, 02_...)
 use_drive: true                    # Google Drive folder (DRIVE_FOLDER_ID + GDRIVE_SA_JSON secrets)
 max_clips_per_day: 10
-min_clip_sec: 20
-max_clip_sec: 60
+min_clip_sec: 17
+max_clip_sec: 32
 out_w: 1080
 out_h: 1920
 zoom_level: 1.12
@@ -51,25 +51,25 @@ style:
   words_per_line: 3
   pop_animation: true              # bolte word par halka pop
   hook_title: true                 # shuru ke seconds me upar hook text
-  hook_seconds: 3.5
+  hook_seconds: 2.4
   hook_font_size: 84
-  typing_sfx: true                 # hook typewriter ki keyboard click awaaz
+  typing_sfx: false                 # hook typewriter ki keyboard click awaaz
   typing_sfx_volume: 0.35
   type_interval: 0.055
   hook_margin_top_split: 40
   split_caption_margin_bottom: 140
   hook_margin_top: 330
   emojis: true                     # sentence ke hisab se halke emojis (pop-in sticker)
-  progress_bar: true               # neeche patli bar jo clip ke sath bharti hai
+  progress_bar: false               # neeche patli bar jo clip ke sath bharti hai
   grade: true                      # halka colour/contrast + sharpness
 
 max_posts_per_run: 1               # har ghante sirf 1 clip (sab platforms par), peeche ka backlog ek ek karke
 refine: true                       # har clip ke liye 2nd AI pass: sahi hook se shuru, interviewer ka sawal hataya
 jump_cuts: true                    # clip ke andar lambi khamoshi kaat do
 pause_cut_sec: 0.55
-music_lufs: -19                    # TUMHARI value. Mere hisab se -21 behtar (bolne wale se ~7 dB neeche)
-speech_lufs: -17                   # TUMHARI value. -14 social media ka standard
-music_duck_ratio: 1.3              # TUMHARI value (1.1 = lagbhag ducking nahi). Mere hisab se 2.5-3
+music_lufs: -25                    # TUMHARI value. Mere hisab se -21 behtar (bolne wale se ~7 dB neeche)
+speech_lufs: -14                   # TUMHARI value. -14 social media ka standard
+music_duck_ratio: 3.0              # TUMHARI value (1.1 = lagbhag ducking nahi). Mere hisab se 2.5-3
 
 # ---- layout aur livestreams ----
 layout: auto                       # auto = close-up speaker ho to full-height crop, wide/IRL/task ho to split (upar scene, neeche speaker/task close-up); ya speaker / split
