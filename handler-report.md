@@ -1,8 +1,7 @@
-NovaClip Handler Report — 31 Dec 02:41 PKT (P1 style implement)
-Posted: Lacy10 TikTok ✅ @novaclip360 (review me, paid partnership ON) | YouTube ✅ @NovaClip360 public, paid promotion ON | Facebook/Instagram ⏳ GitHub queue slot 31 Dec 06:00 PKT abhi future hai, system par open nahi kiye. P1 test clip post NAHI ki (duplicate hota), sirf test render + frames check.
-Submit: Lacy10 pehle hi Lacy $30K Pool me submit hai, dobara submit nahi. Total 50 clips, 38 Pending, 0 Approved, 12 Rejected, earning $0. Rayhaan application Pending review.
-P1 implement ✅: clip length 17-32s, hook frame-1 se pura (typewriter/typing SFX band, 2.4s hold, halka pop-in), progress bar band, speech -14 LUFS / music -25 / duck 3.0, emoji max 2 sirf peak par, hashtags 3-4. Face tracking code nahi chhera — test me verify: YuNet detector 57/57 sampled frames me face mila (100%), speaker cx 151-751px move hua, tracking kaam kar rahi hai. Test frames: hook pura frame-1 me ✅, captions theek ✅, progress bar nahi ✅, loudness -13.2 LUFS measure (target -14 ke qareeb). Buffer/render-buffer fix NAHI kiya, aap ke kehne par. Non-permitted Speed/Tyson clips post nahi huin.
-Views: last verified 31 Dec 01:59 PKT — TikTok Jason3 280, Lacy9 0, CORE2 1, 1 follower, 173 likes | YouTube 2 subs, 37 videos, latest shorts 6-7 views, Lacy10 abhi 0.
-Links: tiktok.com/@novaclip360/video/7725202952411024654 | youtube.com/shorts/hpJRHH_Ry5o
-Approval pending: GitHub Allow tap (ye P1 push + Telegram report) + YouTube thumbnail owner verification
-Masla: views kam hain, month-end lakhs target par kaam jari, guarantee nahi; purani Speed/Tyson queue permission-covered nahi, post nahi hogi; Lacy10 TikTok review me hai
+NovaClip Handler Report — 1 Jan 2027 ~04:10 PKT (31 Dec 18:10 ET) Lacy10 FB/IG requeue
+Posted: Facebook ✅ id 1580158480610087 | Instagram ✅ id 18001318755062756 — token update ke baad video+cover Release queue me dobara upload, ledger gave_up/fails/blocked reset (commit 053488c), Auto Poster run #279 success, POSTED facebook + POSTED instagram dono verify, duplicate nahi. TikTok ✅ / YouTube ✅ purane hi, dobara post nahi. Naya token kaam kar raha hai ✅
+Submit: naya kuch submit nahi, resubmit nahi. Aakhri verified total 50 clips, 38 Pending, 0 Approved, 12 Rejected, $0; Rayhaan Pending review.
+Views: fresh verify nahi hue; aakhri verified 31 Dec subah YouTube Lacy10 1 view/2 subs, TikTok 1 follower/174 likes. Lakhs target par guarantee nahi.
+Links: https://www.tiktok.com/@novaclip360/video/7725202952411024654 | https://youtube.com/shorts/hpJRHH_Ry5o | FB/IG ids upar, system par open nahi kiye.
+Approval pending: koi nahi is kaam ke liye.
+Masla: koi nahi — Lacy10 ab sab platforms par complete hai. Non-permitted Speed/Tyson queue post nahi ki, Drive/music folder nahi chera. QC note: clip 1080x1760 hai, full 9:16 nahi (purani file hi post hui taake duplicate na bane).
