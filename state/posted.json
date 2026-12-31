@@ -1,7 +1,7 @@
 {
  "_meta": {
   "date": "2026-12-31",
-  "count": 0,
+  "count": 1,
   "blocked": {},
   "pfail": {}
  },
@@ -55,10 +55,14 @@
   "asset_deleted": true
  },
  "novaclip-20261231-lacy10.mp4": {
-  "done": {},
+  "done": {
+   "facebook": "1580158480610087",
+   "instagram": "18001318755062756"
+  },
   "tries": {},
   "fails": {},
   "gave_up": {},
-  "tries_date": "2026-12-31"
+  "tries_date": "2026-12-31",
+  "asset_deleted": true
  }
 }
