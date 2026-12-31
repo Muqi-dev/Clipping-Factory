@@ -2,14 +2,8 @@
  "_meta": {
   "date": "2026-12-31",
   "count": 0,
-  "blocked": {
-   "facebook": true,
-   "instagram": true
-  },
-  "pfail": {
-   "facebook": 3,
-   "instagram": 3
-  }
+  "blocked": {},
+  "pfail": {}
  },
  "c629a9ef15235.mp4": {
   "done": {
@@ -62,19 +56,9 @@
  },
  "novaclip-20261231-lacy10.mp4": {
   "done": {},
-  "tries": {
-   "facebook": 3,
-   "instagram": 3
-  },
-  "fails": {
-   "facebook": 6,
-   "instagram": 6
-  },
-  "gave_up": {
-   "facebook": true,
-   "instagram": true
-  },
-  "tries_date": "2026-12-31",
-  "asset_deleted": true
+  "tries": {},
+  "fails": {},
+  "gave_up": {},
+  "tries_date": "2026-12-31"
  }
 }
