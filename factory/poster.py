@@ -1,6 +1,6 @@
 import os, sys, json, datetime, subprocess, traceback, yaml
 from zoneinfo import ZoneInfo
-from factory import schedule, platforms, publish
+from factory import schedule, platforms, publish, cta
 from factory.errors import Blocked
 
 POSTED = "state/posted.json"
@@ -162,12 +162,22 @@ def main():
                 save_posted(posted)
                 continue
         clip = {"title": it["title"], "description": it["description"], "hashtags": it["hashtags"],
-                "credit": it.get("credit", ""), "file": it["file"], "cover": it.get("cover", "")}
+                "credit": it.get("credit", ""), "file": it["file"], "cover": it.get("cover", ""),
+                "pin_comment": it.get("pin_comment") or cta.pin_comment(it["title"], it.get("credit", ""))}
         errs, blocked_now, ok_any = {}, {}, False
         for p in pending:
             try:
                 rec["done"][p] = str(post_one(p, path, clip, it, cfg))
                 file_done.setdefault(it["file"], {})[p] = rec["done"][p]
+                # CTA comment (sawal + follow): best-effort, fail ho to post phir bhi OK.
+                # Pin API se nahi hota; comment lag jata hai, caption CTA har jagah hai.
+                if p in ("youtube", "facebook", "instagram") and not rec.get("cta_comment", {}).get(p):
+                    try:
+                        platforms.comment(p, rec["done"][p], clip["pin_comment"])
+                        rec.setdefault("cta_comment", {})[p] = True
+                        print(f"CTA comment {p}: OK")
+                    except Exception as cex:
+                        print(f"CTA comment {p} skip: {str(cex)[:160]}")
                 ok_any = True
                 print(f"POSTED {p}: {it['title']}")
             except Blocked as ex:

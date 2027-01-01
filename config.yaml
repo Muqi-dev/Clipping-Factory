@@ -61,6 +61,13 @@ style:
   hook_margin_top: 330
   emojis: true                     # sentence ke hisab se halke emojis (pop-in sticker)
   progress_bar: false               # neeche patli bar jo clip ke sath bharti hai
+  cta: true                         # akhir me subscribe pill + payoff par heart pop (extra second nahi)
+  cta_text: "SUBSCRIBE - NEW CLIPS DAILY"
+  cta_font_size: 54
+  cta_seconds: 1.4                  # pill sirf aakhri itne seconds, loop nahi toot-ta
+  cta_heart: true                   # pill se pehle chhota heart pop (like ka ishara, text nahi)
+  cta_margin_bottom: 300            # bottom title/buttons se upar, captions (520) se neeche
+  cta_margin_bottom_split: 340
   grade: true                      # halka colour/contrast + sharpness
 
 max_posts_per_run: 1               # har ghante sirf 1 clip (sab platforms par), peeche ka backlog ek ek karke

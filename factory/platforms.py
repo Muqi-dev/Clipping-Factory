@@ -1,5 +1,6 @@
 import os, time, json, base64, datetime, requests
 from factory.errors import Blocked
+from factory import cta
 
 GRAPH = "https://graph.facebook.com/v25.0"
 RUPLOAD = "https://rupload.facebook.com/ig-api-upload/v25.0"
@@ -16,7 +17,7 @@ def _ok(r):
 def caption(clip, limit):
     tags = " ".join("#" + h for h in clip["hashtags"])
     credit = f"\n\nCredit: {clip['credit']}" if clip.get("credit") else ""
-    return f"{clip['title']}\n\n{clip['description']}\n\n{tags}{credit}"[:limit]
+    return f"{clip['title']}\n\n{cta.with_cta(clip['description'])}\n\n{tags}{credit}"[:limit]
 
 
 # ---------------- YouTube ----------------
@@ -192,3 +193,24 @@ def link_for(platform, post_id):
     except Exception:
         pass
     return f"id {post_id}"
+
+
+# ---------------- CTA comment (best-effort; pin API se nahi hota) ----------------
+def comment(platform, post_id, text):
+    """Post ke neeche sawal+CTA comment. Fail ho to caller ignore karta hai, post nahi rukta."""
+    if platform == "youtube":
+        from factory import youtube_upload
+        tok = youtube_upload._access_token()
+        r = requests.post("https://www.googleapis.com/youtube/v3/commentThreads",
+                          params={"part": "snippet"},
+                          headers={"Authorization": f"Bearer {tok}"},
+                          json={"snippet": {"videoId": post_id,
+                                            "topLevelComment": {"snippet": {"textOriginal": text}}}},
+                          timeout=60)
+        return _ok(r).json().get("id")
+    if platform in ("facebook", "instagram"):
+        tok = os.environ["META_PAGE_TOKEN"]
+        r = requests.post(f"{GRAPH}/{post_id}/comments",
+                          data={"message": text, "access_token": tok}, timeout=60)
+        return _ok(r).json().get("id")
+    return None

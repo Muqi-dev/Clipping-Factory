@@ -1,5 +1,5 @@
 import os, re, sys, json, math, time, shutil, hashlib, datetime, traceback, subprocess, yaml
-from factory import sources, transcribe, moments, render, publish, schedule
+from factory import sources, transcribe, moments, render, publish, schedule, cta
 from factory.errors import QuotaExceeded
 
 _JD = lambda o: o.item() if hasattr(o, 'item') else str(o)
@@ -196,7 +196,8 @@ def main():
                     due = schedule.assign(cfg, sched, 1)[0]
                 sched.append({"file": name, "due": due, "title": c["title"], "description": c["description"],
                               "hashtags": c["hashtags"], "credit": c.get("credit", ""),
-                              "campaign_id": it.get("campaign_id", "")})
+                              "campaign_id": it.get("campaign_id", ""),
+                              "pin_comment": cta.pin_comment(c["title"], c.get("credit", ""))})
                 schedule.save(sched)
                 if cfg.get("telegram_send_clips"):
                     publish.send_video(out, c)

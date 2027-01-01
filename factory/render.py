@@ -49,6 +49,7 @@ WrapStyle: 0
 Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
 Style: Default,{st.get('font', 'Montserrat')},{size},{_hex(text_c)},{_hex(text_c)},{_hex(out_c)},&H64000000,-1,0,0,0,100,100,0,0,1,{st.get('outline', 8)},2,2,60,60,{cap_margin},1
 Style: Hook,{st.get('font', 'Montserrat')},{st.get('hook_font_size', 84)},&H00FFFFFF,&H00FFFFFF,&HC0000000,&H00000000,-1,0,0,0,100,100,2,0,3,22,0,8,60,60,{hook_margin},1
+Style: CTA,{st.get('font', 'Montserrat')},{st.get('cta_font_size', 54)},&H00FFFFFF,&H00FFFFFF,&H66000000,&H00000000,-1,0,0,0,100,100,1,0,3,16,0,2,150,150,{st.get('cta_margin_bottom_split', 340) if layout == "split" else st.get('cta_margin_bottom', 300)},1
 
 [Events]
 Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
@@ -76,6 +77,13 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
         hold = st.get("hook_seconds", 2.4)
         pop_in = "{\\fscx92\\fscy92\\t(0,120,\\fscx100\\fscy100)\\fad(0,250)}"
         lines.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(hold)},Hook,,0,0,0,,{pop_in}{text}")
+    if dur >= 6 and st.get("cta", True):
+        # CTA pill: sirf aakhri seconds, extra time nahi, loop ending barqarar.
+        # MarginR 150 = right-side buttons se door; margin bottom = title/UI se upar.
+        cta_secs = min(float(st.get("cta_seconds", 1.4)), dur / 3)
+        cta_text = clean(str(st.get("cta_text", "SUBSCRIBE - NEW CLIPS DAILY")))
+        lines.append(f"Dialogue: 2,{_ass_time(dur - cta_secs)},{_ass_time(dur)},CTA,,0,0,0,,"
+                     "{\\fscx88\\fscy88\\t(0,140,\\fscx100\\fscy100)\\fad(120,180)}" + cta_text)
     for g in groups:
         for i, w in enumerate(g):
             end_t = g[i + 1]["s"] if i + 1 < len(g) else w["e"] + 0.15
@@ -465,6 +473,12 @@ def _render(src, start, end, words, out_path, cfg, workdir, hook, emojis, safe):
     cap_margin = style.get("split_caption_margin_bottom", 140) if layout == "split" else style.get("caption_margin_bottom", 520)
     emo_y = OH - cap_margin - 260
     events = _emoji_events(emojis, ranges, start, end, n / FPS) if (style.get("emojis", True) and not safe) else []
+    heart = None
+    if style.get("cta", True) and style.get("cta_heart", True) and not safe and n / FPS >= 6:
+        _himg = _emoji_img("❤️", size=120)
+        if _himg is not None:
+            _ht = n / FPS - float(style.get("cta_seconds", 1.4)) - 0.65
+            heart = {"t0": _ht, "t1": _ht + 0.55, "img": _himg}
 
     grade = "eq=contrast=1.06:saturation=1.15,unsharp=5:5:0.5:5:5:0.0," if style.get("grade", True) else ""
     music = None if safe else _pick_music()
@@ -540,6 +554,10 @@ def _render(src, start, end, words, out_path, cfg, workdir, hook, emojis, safe):
             for ev in events:
                 if ev["t0"] <= t_now <= ev["t1"]:
                     _paste_emoji(frame_out, ev["img"], OW // 2, emo_y, t_now - ev["t0"], ev["t1"] - ev["t0"])
+            if heart and heart["t0"] <= t_now <= heart["t1"]:
+                # right side, like button ke qareeb magar buttons/UI se upar
+                _paste_emoji(frame_out, heart["img"], OW - 160, OH - 720,
+                             t_now - heart["t0"], heart["t1"] - heart["t0"])
             proc.stdin.write(frame_out.tobytes())
     finally:
         cap.release()

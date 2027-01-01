@@ -1,5 +1,6 @@
 import os, re, requests
 from factory.errors import Blocked
+from factory import cta
 
 LIMIT_WORDS = ("uploadLimitExceeded", "quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded")
 
@@ -32,7 +33,7 @@ def upload(path, clip, privacy="public"):
     tok = _access_token()
     title = re.sub(r"\s+", " ", _clean(clip.get("title"), 100)) or "Clip"
     tags = " ".join("#" + re.sub(r"[^\w]", "", h) for h in clip.get("hashtags", []) if re.sub(r"[^\w]", "", h))
-    desc = f"{_clean(clip.get('description'), 1500)}\n\n{tags} #Shorts"
+    desc = f"{_clean(cta.with_cta(clip.get('description')), 1500)}\n\n{tags} #Shorts"
     if clip.get("credit"):
         desc += f"\n\nCredit: {_clean(clip['credit'], 100)}"
     meta = {"snippet": {"title": title, "description": desc[:4500], "categoryId": "22"},
