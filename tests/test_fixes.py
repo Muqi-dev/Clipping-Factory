@@ -55,7 +55,7 @@ def test_joined_roster():
     from factory import campaigns
     r = campaigns.load_roster(os.path.join(os.path.dirname(__file__), "..", "campaigns.yaml"))
     joined = {c["creator"] for c in r["campaigns"] if c.get("joined")}
-    assert joined == {"Lacy", "Nogla", "SypherPK", "Silky"}
+    assert joined == {"Lacy", "Nogla", "SypherPK", "Silky", "Call of Duty MW4 DMZ", "Plotsy"}
 
 def test_youtube_bot_check_classified():
     from factory import sources

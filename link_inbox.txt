@@ -1,0 +1,20 @@
+# NovaClip LINK INBOX — bari video upload karne ke bajaye sirf link do.
+#
+# Tareeqa 1: is file me neeche ek line add karo (GitHub mobile se bhi ho jata hai).
+# Tareeqa 2: Google Drive wale usi folder me ek chhoti text file (links.txt)
+#            bana kar us me yehi lines likh do. Drive ki video files wali
+#            automation bilkul waisi hi chalti rahegi, rukegi nahi.
+#
+# Har line ka format:
+#   Creator | URL | campaign=<campaigns.yaml wala campaign id> | date=YYYY-MM-DD
+#   Creator | URL | start=01:02:00 end=01:20:00     <- sirf ye hissa download hoga
+#
+# Qanoon: clip sirf campaign/permission wali footage se banegi. Ya to campaign=
+# me live+joined campaign ka id do, ya creator approved_creators.yaml me
+# approved + permission_proof ke sath ho. Warna line skip ho jayegi (log me
+# wajah likhi ayegi) aur baqi automation chalti rahegi.
+# Ek hi link dobara nahi chalega (processed ledger me yaad rehta hai).
+#
+# Examples (comment hain, chal nahi rahe):
+# Silky | https://www.twitch.tv/videos/123456789 | campaign=silky-reach-pool | start=00:42:00 end=01:05:00
+# Lacy | https://www.youtube.com/watch?v=XXXXXXXXXXX | date=2027-01-02

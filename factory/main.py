@@ -194,9 +194,17 @@ def main():
                     due = schedule.assign_priority(cfg, sched)
                 else:
                     due = schedule.assign(cfg, sched, 1)[0]
-                sched.append({"file": name, "due": due, "title": c["title"], "description": c["description"],
-                              "hashtags": c["hashtags"], "credit": c.get("credit", ""),
+                desc, tags = c["description"], list(c["hashtags"])
+                for req in (it.get("caption_requirements") or []):
+                    if req.startswith("#"):
+                        if req[1:].lower() not in [t.lower() for t in tags]:
+                            tags.append(req[1:])
+                    elif req.lower() not in desc.lower():
+                        desc = (desc + "\n\n" + req).strip()
+                sched.append({"file": name, "due": due, "title": c["title"], "description": desc,
+                              "hashtags": tags, "credit": c.get("credit", ""),
                               "campaign_id": it.get("campaign_id", ""),
+                              "permission": it.get("permission", ""),
                               "pin_comment": cta.pin_comment(c["title"], c.get("credit", ""))})
                 schedule.save(sched)
                 if cfg.get("telegram_send_clips"):

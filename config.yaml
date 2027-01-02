@@ -8,6 +8,9 @@ gemini_model: "gemini-3.6-flash"
 gemini_models: ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]   # pehla fail ho to agla try hota hai
 queue_order: "created"             # "created" = pehle upload pehle kaam, "name" = file name ke order me (01_, 02_...)
 use_drive: true                    # Google Drive folder (DRIVE_FOLDER_ID + GDRIVE_SA_JSON secrets)
+use_link_inbox: true               # link inbox: repo link_inbox.txt + Drive folder ki .txt files (yt-dlp bridge)
+link_inbox_file: "link_inbox.txt"  # repo wali file; Drive me koi bhi .txt (masalan links.txt) chalegi
+link_max_height: 1080              # link download ki max quality
 max_clips_per_day: 10
 min_clip_sec: 17
 max_clip_sec: 32

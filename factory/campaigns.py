@@ -112,6 +112,14 @@ def gate_items(items, roster, now=None, log=print):
             log(f"[tier-a] SKIP duplicate {it.get('name')}")
             continue
         seen.add(dedup_key)
+        if it.get("kind") == "link" and it.get("link_validated"):
+            # Link inbox pehle hi campaign/permission gate se guzar chuka hai
+            # (factory.sources.validate_link_item); dobara naam-match gate
+            # approved-creator permission wale link ko ghalat rok dega.
+            it = dict(it)
+            kept.append(it)
+            log(f"[tier-a] KEEP (link inbox, validated) {it.get('name')}")
+            continue
         if it.get("kind") == "drive":
             if os.environ.get("CAMPAIGN_ONLY") == "1":
                 log(f"[tier-a] SKIP Drive (CAMPAIGN_ONLY run) {it.get('name')}")
