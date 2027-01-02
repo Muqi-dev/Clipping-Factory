@@ -1,8 +1,9 @@
 dropbox_inbox: "/Clipping Inbox"   # Dropbox folder jahan creators videos dalte hain
 delete_after_processing: true      # Dropbox ki 2GB limit bachane ke liye
 min_file_age_minutes: 10           # adhoori upload skip karne ke liye
-whisper_model: "base"              # tiny / base / small (small zyada accurate, slow)
-whisper_language: null             # null = auto detect, ya "en", "ur", "hi"
+whisper_model: "small"             # P-A: base ghalat sunta tha (Lacy11), small accurate hai
+whisper_language: "en"             # P-A: English lock, auto-detect ghalti karta tha
+whisper_prompt: null               # null = factory/transcribe.py ka naam/slang prompt
 gemini_model: "gemini-3.6-flash"
 gemini_models: ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]   # pehla fail ho to agla try hota hai
 queue_order: "created"             # "created" = pehle upload pehle kaam, "name" = file name ke order me (01_, 02_...)

@@ -33,7 +33,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: whisper-models-v1
+          key: whisper-models-v2-small
       - name: Run factory (Tier A gate + existing Drive inbox, one shared queue)
         run: python -m factory.main_tier_a
         env:

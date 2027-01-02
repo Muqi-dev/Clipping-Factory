@@ -62,3 +62,31 @@ def test_youtube_bot_check_classified():
     assert sources.is_bot_check(Exception("Sign in to confirm you're not a bot"))
     assert sources.is_bot_check(Exception("ERROR: [youtube] captcha required"))
     assert not sources.is_bot_check(Exception("HTTP Error 404: Not Found"))
+
+def test_caption_name_corrections():
+    from factory.transcribe import correct_word
+    assert correct_word("Lacey") == "Lacy"
+    assert correct_word("Senat,") == "Cenat,"
+    assert correct_word("ishowspeed") == "IShowSpeed"
+    assert correct_word("bro") == "bro"          # aam lafz nahi badalta
+    assert correct_word("Aiden") == "Aiden"      # asli naam safe hai
+
+def test_caption_hallucination_filter():
+    from factory.transcribe import is_hallucination
+    fake = types.SimpleNamespace(no_speech_prob=0.9, avg_logprob=-1.5)
+    real = types.SimpleNamespace(no_speech_prob=0.1, avg_logprob=-0.3)
+    assert is_hallucination(fake) and not is_hallucination(real)
+
+def test_caption_prompt_has_streamer_names():
+    from factory.transcribe import DEFAULT_PROMPT
+    for name in ("Lacy", "IShowSpeed", "Kai Cenat", "wallahi"):
+        assert name in DEFAULT_PROMPT
+    assert len(DEFAULT_PROMPT.split()) < 60
+
+def test_caption_number_merge():
+    from factory.transcribe import merge_number_parts
+    words = [{"w": "200", "s": 1.0, "e": 1.2}, {"w": ",000", "s": 1.2, "e": 1.5},
+             {"w": "people", "s": 1.6, "e": 1.9}]
+    merged = merge_number_parts(words)
+    assert [w["w"] for w in merged] == ["200,000", "people"]
+    assert merged[0]["e"] == 1.5

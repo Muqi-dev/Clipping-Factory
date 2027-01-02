@@ -143,7 +143,7 @@ def main():
             if plan is None:
                 print("Naya video, plan banate hain:", it["name"])
                 src = sources.fetch(it, WORK, cfg)
-                segs = transcribe.transcribe(src, cfg["whisper_model"], cfg["whisper_language"])
+                segs = transcribe.transcribe(src, cfg.get("whisper_model", "small"), cfg.get("whisper_language", "en"), cfg.get("whisper_prompt"))
                 if not segs:
                     raise RuntimeError("Transcript khali")
                 dur_min = segs[-1]["end"] / 60
