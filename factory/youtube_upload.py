@@ -45,7 +45,20 @@ def upload(path, clip, privacy="public"):
                              params={"uploadType": "resumable", "part": "snippet,status"}, headers=h, json=meta, timeout=60), "init")
     with open(path, "rb") as f:
         up = _check(requests.put(r.headers["Location"], data=f, headers={"Content-Type": "video/mp4"}, timeout=1800), "upload")
-    return up.json().get("id")
+    vid = up.json().get("id")
+    # P-B auto cover as thumbnail: best-effort, fail ho to upload phir bhi OK.
+    cover_path = clip.get("cover_path") or ""
+    if vid and cover_path and os.path.exists(cover_path):
+        try:
+            with open(cover_path, "rb") as f:
+                tr = requests.post("https://www.googleapis.com/upload/youtube/v3/thumbnails/set",
+                                   params={"videoId": vid, "uploadType": "media"},
+                                   headers={"Authorization": f"Bearer {tok}", "Content-Type": "image/jpeg"},
+                                   data=f, timeout=120)
+            print(f"[cover] YouTube thumbnail {'OK' if tr.status_code < 400 else 'skip HTTP ' + str(tr.status_code)}")
+        except Exception as ex:
+            print("[cover] YouTube thumbnail skip:", str(ex)[:160])
+    return vid
 
 
 upload_private = lambda path, clip: upload(path, clip, "private")

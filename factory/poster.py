@@ -161,8 +161,20 @@ def main():
                     print("download error (agli run me dobara):", str(ex)[:200])
                 save_posted(posted)
                 continue
+        # P-B: cover local bhi lao taake YouTube thumbnail lag sake (IG cover_url
+        # se leta hai). Download fail ho to post phir bhi chalega.
+        cover_path = ""
+        if it.get("cover"):
+            cover_path = os.path.join(DL, it["cover"])
+            if not os.path.exists(cover_path):
+                try:
+                    gh("release", "download", "queue", "-p", it["cover"], "-D", DL, "--clobber")
+                except Exception as ex:
+                    print("cover download skip:", str(ex)[:160])
+                    cover_path = ""
         clip = {"title": it["title"], "description": it["description"], "hashtags": it["hashtags"],
                 "credit": it.get("credit", ""), "file": it["file"], "cover": it.get("cover", ""),
+                "cover_path": cover_path if cover_path and os.path.exists(cover_path) else "",
                 "pin_comment": it.get("pin_comment") or cta.pin_comment(it["title"], it.get("credit", ""))}
         errs, blocked_now, ok_any = {}, {}, False
         for p in pending:

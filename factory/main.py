@@ -1,5 +1,5 @@
 import os, re, sys, json, math, time, shutil, hashlib, datetime, traceback, subprocess, yaml
-from factory import sources, transcribe, moments, render, publish, schedule, cta
+from factory import sources, transcribe, moments, render, publish, schedule, cta, cover
 from factory.errors import QuotaExceeded
 
 _JD = lambda o: o.item() if hasattr(o, 'item') else str(o)
@@ -183,6 +183,19 @@ def main():
                     stamp = datetime.datetime.utcnow().isoformat()
                     name = "c" + hashlib.sha1(f"{it['id']}-{plan['next']}-{stamp}".encode()).hexdigest()[:12] + ".mp4"
                     upload_asset(out, name)
+                    # P-B auto cover: best frame + 2-3 words. Fail ho to clip
+                    # bina cover schedule hogi, automation kabhi nahi rukti.
+                    cover_name = ""
+                    try:
+                        cover_path = cover.make_cover(out, c.get("hook") or "", c["title"],
+                                                      os.path.join(WORK, "cover.jpg"), cfg)
+                        if cover_path:
+                            cover_name = name[:-4] + "-cover.jpg"
+                            upload_asset(cover_path, cover_name)
+                            print(f"[cover] {cover_name}: {cover.cover_text(c.get('hook') or '', c['title'])}")
+                    except Exception as ex:
+                        print("[cover] upload skip:", str(ex)[:200])
+                        cover_name = ""
                 except Exception as ex:           # ek kharab clip poori queue na roke
                     errors += 1
                     traceback.print_exc()
@@ -202,7 +215,7 @@ def main():
                     elif req.lower() not in desc.lower():
                         desc = (desc + "\n\n" + req).strip()
                 sched.append({"file": name, "due": due, "title": c["title"], "description": desc,
-                              "hashtags": tags, "credit": c.get("credit", ""),
+                              "hashtags": tags, "credit": c.get("credit", ""), "cover": cover_name,
                               "campaign_id": it.get("campaign_id", ""),
                               "permission": it.get("permission", ""),
                               "pin_comment": cta.pin_comment(c["title"], c.get("credit", ""))})

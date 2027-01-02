@@ -55,6 +55,7 @@ style:
   words_per_line: 3
   pop_animation: true              # bolte word par halka pop
   hook_title: true                 # shuru ke seconds me upar hook text
+  auto_cover: true                 # P-B: har auto clip ka cover (best frame + 2-3 words), IG cover + YT thumbnail
   hook_seconds: 2.4
   hook_font_size: 84
   typing_sfx: false                 # hook typewriter ki keyboard click awaaz
